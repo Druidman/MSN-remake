@@ -112,6 +112,23 @@ footer {
   font-size: 12px;
 }
 
+#conv {
+  display: flex;
+  flex-direction: column;
+  height: 175px;
+}
+
+#send {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-around;
+  align-items: center;
+}
+
+#login-form {
+  padding-left: 5px;
+}
+
 .window {
   border-radius: 7px;
 }
