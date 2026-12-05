@@ -2,15 +2,8 @@ import { useState } from "react";
 import MSNLogo from "./assets/logo.jpg"
 import { invoke } from "@tauri-apps/api/core";
 import "./App.css";
-
-function useWindowState() {
-  const [windowState, setWindowState] = useState("home");
-
-  return {
-    windowState,
-    setWindowState
-  }
-}
+import { getCurrentWindow } from '@tauri-apps/api/window';
+await getCurrentWindow().setAlwaysOnTop(true);
 
 function useConv() {
   const [conv, setConv] = useState(null);
@@ -69,8 +62,7 @@ interface User {
   name:string,
   status:string,
 }
-function UserButton({user}:{user:User}) {
-  const {windowState, setWindowState} = useWindowState();
+function UserButton({user, setWindowState}:{user:User, setWindowState:React.Dispatch<React.SetStateAction<string>>}) {
   return (
     <div className="user-div">
       <img src={MSNLogo} width="12px" height="12px"></img>
@@ -78,7 +70,7 @@ function UserButton({user}:{user:User}) {
     </div>
   )
 }
-function UserCategory({text, users}:{text:string, users:User[]}) {
+function UserCategory({text, users, setWindowState}:{text:string, users:User[], setWindowState:React.Dispatch<React.SetStateAction<string>>}) {
   const [showing, setShowing] = useState(true);
   return (
     <div>
@@ -86,7 +78,7 @@ function UserCategory({text, users}:{text:string, users:User[]}) {
       {showing ? 
         <div className="category-list-div">
           <ul className="category-list">
-            {users.map((user)=>{return <li key={user.name}><UserButton user={user}></UserButton></li>})}
+            {users.map((user)=>{return <li key={user.name}><UserButton user={user} setWindowState={setWindowState}></UserButton></li>})}
           </ul>
         </div>:<></>}
     </div>
@@ -94,7 +86,8 @@ function UserCategory({text, users}:{text:string, users:User[]}) {
 }
 
 function App() {
-  const {windowState, setWindowState} = useWindowState();
+  const [windowState, setWindowState] = useState("home");
+  const [user, setUser] = useState(null);
   //const {conv, setConv} = useConv();
 
   return (
@@ -112,6 +105,7 @@ function App() {
         <DropDown text="Actions" options={[{"text":"Open", "function":()=>{}}]} underlined={true}></DropDown>
         <DropDown text="Tools" options={[{"text":"Open", "function":()=>{}}]} underlined={true}></DropDown>
         <DropDown text="Help" options={[{"text":"Open", "function":()=>{}}]} underlined={true}></DropDown>
+        <DropDown text="Account" options={[{"text":"Log in", "function":()=>{setWindowState("login")}}]} underlined={true}></DropDown>
       </div>
       <main>
         <Window id="main-window">
@@ -124,11 +118,28 @@ function App() {
           {windowState == "home" ? 
             <div id="message-part">
               <img src={MSNLogo} id="trans-logo"></img>
-              <UserCategory text="Online" users={[{"name":"solen", "status":"online"}]}></UserCategory>
-              <UserCategory text="Offline" users={[{"name":"bober", "status":"offline"}]}></UserCategory>
+              <UserCategory text="Online" users={[{"name":"solen", "status":"online"}]} setWindowState={setWindowState}></UserCategory>
+              <UserCategory text="Offline" users={[{"name":"bober", "status":"offline"}]} setWindowState={setWindowState}></UserCategory>
             </div>:windowState == "message" ?
             <div id="message-part">
               <img src={MSNLogo} id="trans-logo"></img>
+              <div id="conv">
+
+              </div>
+              <div id="send">
+                <input type="text" placeholder="Type your message here" id="message-input"></input>
+                <button>-&gt;</button>
+              </div>
+            </div>:windowState == "login" ?
+            <div id="message-part">
+              <div id="login-form">
+                <img src={MSNLogo} id="trans-logo"></img>
+                <input type="text" placeholder="Email"></input>
+                <input type="text" placeholder="Password"></input>
+                <p></p>
+                <button onClick={()=>{}}>Log in</button>
+                <button>Sign up</button>
+              </div>
             </div>:
             <div>
               <img src={MSNLogo} id="trans-logo"></img>
