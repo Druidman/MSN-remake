@@ -3,6 +3,24 @@ import MSNLogo from "./assets/logo.jpg"
 import { invoke } from "@tauri-apps/api/core";
 import "./App.css";
 
+function useWindowState() {
+  const [windowState, setWindowState] = useState("home");
+
+  return {
+    windowState,
+    setWindowState
+  }
+}
+
+function useConv() {
+  const [conv, setConv] = useState(null);
+
+  return {
+    conv,
+    setConv
+  }
+}
+
 function Window({id, children}:{id:string, children:React.ReactNode}) {
   return (
     <div className="window" id={id}>{children}</div>
@@ -51,15 +69,16 @@ interface User {
   name:string,
   status:string,
 }
-function UserButton({user, setUiState}:{user:User, setUiState:React.Dispatch<React.SetStateAction<string>>}) {
+function UserButton({user}:{user:User}) {
+  const {windowState, setWindowState} = useWindowState();
   return (
     <div className="user-div">
       <img src={MSNLogo} width="12px" height="12px"></img>
-      <button onClick={()=>{setUiState("message")}}>{user.name} ({user.status})</button>
+      <button onClick={()=>{setWindowState("message")}}>{user.name} ({user.status})</button>
     </div>
   )
 }
-function UserCategory({text, users, setUiState}:{text:string, users:User[], setUiState:React.Dispatch<React.SetStateAction<string>>}) {
+function UserCategory({text, users}:{text:string, users:User[]}) {
   const [showing, setShowing] = useState(true);
   return (
     <div>
@@ -67,7 +86,7 @@ function UserCategory({text, users, setUiState}:{text:string, users:User[], setU
       {showing ? 
         <div className="category-list-div">
           <ul className="category-list">
-            {users.map((user)=>{return <li><UserButton user={user} setUiState={setUiState}></UserButton></li>})}
+            {users.map((user)=>{return <li key={user.name}><UserButton user={user}></UserButton></li>})}
           </ul>
         </div>:<></>}
     </div>
@@ -75,8 +94,8 @@ function UserCategory({text, users, setUiState}:{text:string, users:User[], setU
 }
 
 function App() {
-  const [uistate, setUistate] = useState("home");
-  const [conv, setConv] = useState(null);
+  const {windowState, setWindowState} = useWindowState();
+  //const {conv, setConv} = useConv();
 
   return (
     <div id="container">
@@ -102,12 +121,12 @@ function App() {
               My Status
             </div>
           </div>
-          {uistate == "home" ? 
+          {windowState == "home" ? 
             <div id="message-part">
               <img src={MSNLogo} id="trans-logo"></img>
-              <UserCategory text="Online" users={[{"name":"solen", "status":"online"}]} setUiState={setUistate}></UserCategory>
-              <UserCategory text="Offline" users={[{"name":"bober", "status":"offline"}]} setUiState={setUistate}></UserCategory>
-            </div>:uistate == "message" ?
+              <UserCategory text="Online" users={[{"name":"solen", "status":"online"}]}></UserCategory>
+              <UserCategory text="Offline" users={[{"name":"bober", "status":"offline"}]}></UserCategory>
+            </div>:windowState == "message" ?
             <div id="message-part">
               <img src={MSNLogo} id="trans-logo"></img>
             </div>:
