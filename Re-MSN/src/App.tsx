@@ -3,16 +3,8 @@ import MSNLogo from "./assets/logo.png"
 import { invoke } from "@tauri-apps/api/core";
 import "./App.css";
 import { getCurrentWindow } from '@tauri-apps/api/window';
-await getCurrentWindow().setAlwaysOnTop(true);
-
-function useConv() {
-  const [conv, setConv] = useState(null);
-
-  return {
-    conv,
-    setConv
-  }
-}
+const appWindow = getCurrentWindow();
+await appWindow.setAlwaysOnTop(true);
 
 function Window({id, children}:{id:string, children:React.ReactNode}) {
   return (
@@ -85,6 +77,15 @@ function UserCategory({text, users, setWindowState}:{text:string, users:User[], 
   )
 }
 
+function Message({text, sender, user}:{text:string, sender:string, user:string}) {
+  return (
+    <div className={`message ${sender==user?"green":"gray"}`}>
+      <b>{sender}</b> <br />
+      {text}
+    </div>
+  )
+}
+
 function App() {
   const [windowState, setWindowState] = useState("home");
   const [user, setUser] = useState(null);
@@ -92,12 +93,12 @@ function App() {
 
   return (
     <div id="container">
-      <header>
+      <header data-tauri-drag-region className="tilebar">
         <div><img src={MSNLogo} width="10px" height="10px"></img>MSN Messenger</div>
         <div>
-          <button className="top-button">-</button>
-          <button className="top-button">S</button>
-          <button className="top-button">X</button>
+          <button className="top-button" id="titlebar-minimize" onClick={() => appWindow.minimize()}>-</button>
+          <button className="top-button" id="titlebar-maximize" onClick={() => appWindow.toggleMaximize()}>[]</button>
+          <button className="top-button" id="titlebar-close" onClick={() => appWindow.close()}>X</button>
         </div>
       </header>
       <div id="top-dropdowns">
@@ -124,7 +125,8 @@ function App() {
             <div id="message-part">
               <img src={MSNLogo} id="trans-logo"></img>
               <div id="conv">
-
+                <Message text="Idk bro" sender="me" user="fire"></Message>
+                <Message text="Idk bro" sender="fire" user="fire"></Message>
               </div>
               <div id="send">
                 <input type="text" placeholder="Type your message here" id="message-input"></input>

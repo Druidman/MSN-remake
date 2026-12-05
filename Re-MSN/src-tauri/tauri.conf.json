@@ -15,7 +15,8 @@
         "title": "re-msn",
         "width": 420,
         "height": 760,
-        "resizable": false
+        "resizable": false,
+        "decorations": false
       }
     ],
     "security": {

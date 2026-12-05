@@ -8,6 +8,14 @@ body {
   color: rgb(61, 61, 61);
 }
 
+body * {
+  z-index: 1;
+}
+
+.titlebar {
+  user-select: none;
+}
+
 header {
   background: #1D1D80;
   background: linear-gradient(90deg,rgba(29, 29, 128, 1) 0%, rgba(19, 19, 129, 1) 0%, rgba(85, 154, 200, 1) 100%);
@@ -56,7 +64,7 @@ img {
 }
 
 main {
-  height: 360px;
+  height: 380px;
   background-color: rgb(4, 73, 177);
   padding: 4px;
 }
@@ -80,7 +88,7 @@ footer {
 }
 
 #message-part {
-  height: 210px;
+  height: 230px;
 }
 
 #trans-logo {
@@ -90,6 +98,7 @@ footer {
   height: 150px;
   left: 110px;
   top: 120px;
+  z-index: 0;
 }
 
 #actions {
@@ -115,7 +124,8 @@ footer {
 #conv {
   display: flex;
   flex-direction: column;
-  height: 175px;
+  height: 190px;
+  padding: 5px;
 }
 
 #send {
@@ -185,4 +195,22 @@ footer {
 .user-div button {
   border: none;
   background: none;
+}
+
+.message {
+  padding: 0 5px;
+  background-color: green;
+  border-radius: 5px;
+  width: 80px;
+  box-shadow: 1.5px 1.5px 2px black;
+  border: 1.5px solid rgb(0, 59, 176);
+  font-size: 13px;
+}
+.green {
+  background-color: rgb(48, 188, 48);
+  align-self: flex-end;
+}
+.gray {
+  background-color: rgb(222, 222, 221);
+  align-self: flex-start;
 }
