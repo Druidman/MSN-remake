@@ -1,5 +1,5 @@
 import { useState } from "react";
-import MSNLogo from "./assets/logo.jpg"
+import MSNLogo from "./assets/logo.png"
 import { invoke } from "@tauri-apps/api/core";
 import "./App.css";
 import { getCurrentWindow } from '@tauri-apps/api/window';
