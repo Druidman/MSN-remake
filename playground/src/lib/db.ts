@@ -144,3 +144,91 @@ export function subscribeToOnlineUsers(
     if (channel) onlineRemoval = supabase.removeChannel(channel)
   }
 }
+
+// ---------- Groups ----------
+
+export type Member = {
+  conversation_id: string
+  user_id: string
+  created_at: string
+}
+
+/**
+ * Creates a group via create_gc_conversation() (owner = you, added as member),
+ * then adds `memberIds` as the owner. Not atomic: if adding members fails,
+ * the group still exists with just you in it.
+ */
+export async function createGroup(
+  supabase: SupabaseClient,
+  memberIds: string[],
+): Promise<string> {
+  const { data: conversationId, error } = await supabase.rpc('create_gc_conversation')
+  if (error) throw error
+
+  if (memberIds.length > 0) {
+    const { error: mErr } = await supabase
+      .from('conversation_members')
+      .insert(memberIds.map((user_id) => ({ conversation_id: conversationId, user_id })))
+    if (mErr) throw mErr
+  }
+  return conversationId as string
+}
+
+/** Owner only (RLS). */
+export async function addGroupMember(
+  supabase: SupabaseClient,
+  conversationId: string,
+  userId: string,
+): Promise<void> {
+  const { error } = await supabase
+    .from('conversation_members')
+    .insert({ conversation_id: conversationId, user_id: userId })
+  if (error) throw error
+}
+
+/** Owner only (RLS). Note: cascades and deletes that member's messages. */
+export async function removeGroupMember(
+  supabase: SupabaseClient,
+  conversationId: string,
+  userId: string,
+): Promise<void> {
+  const { error } = await supabase
+    .from('conversation_members')
+    .delete()
+    .eq('conversation_id', conversationId)
+    .eq('user_id', userId)
+  if (error) throw error
+}
+
+/** Owner only (RLS). Members and messages go with it (on delete cascade). */
+export async function deleteGroup(
+  supabase: SupabaseClient,
+  conversationId: string,
+): Promise<void> {
+  const { error } = await supabase.from('conversations').delete().eq('id', conversationId)
+  if (error) throw error
+}
+
+export async function listMembers(
+  supabase: SupabaseClient,
+  conversationId: string,
+): Promise<Member[]> {
+  const { data, error } = await supabase
+    .from('conversation_members')
+    .select('conversation_id, user_id, created_at')
+    .eq('conversation_id', conversationId)
+  if (error) throw error
+  return data
+}
+
+/** Send to any conversation you're a member of (DM or group). from_id defaults to auth.uid(). */
+export async function sendMessage(
+  supabase: SupabaseClient,
+  conversationId: string,
+  content: string,
+): Promise<void> {
+  const { error } = await supabase
+    .from('messages')
+    .insert({ conversation_id: conversationId, content })
+  if (error) throw error
+}

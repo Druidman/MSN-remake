@@ -8,6 +8,14 @@ import {
   listMessages,
   subscribeToMessages,
   subscribeToOnlineUsers,
+  createGroup,
+  addGroupMember,
+  removeGroupMember,
+  deleteGroup,
+  listMembers,
+  sendMessage,
+  type Member,
+
   type Profile,
   type Conversation,
   type Message,
@@ -45,8 +53,19 @@ function Auth() {
 
 function OnlineList({ users, myId }: { users: Profile[]; myId: string }) {
   const [online, setOnline] = useState<string[]>([])
+  const [joinMs, setJoinMs] = useState<number | null>(null)
 
-  useEffect(() => subscribeToOnlineUsers(supabase, myId, setOnline), [myId])
+  useEffect(() => {
+    const start = performance.now()
+    let seenSelf = false
+    return subscribeToOnlineUsers(supabase, myId, (ids) => {
+      setOnline(ids)
+      if (!seenSelf && ids.includes(myId)) {
+        seenSelf = true
+        setJoinMs(Math.round(performance.now() - start))
+      }
+    })
+  }, [myId])
 
   const sorted = [...users].sort(
     (a, b) => Number(online.includes(b.user_id)) - Number(online.includes(a.user_id)),
@@ -57,6 +76,7 @@ function OnlineList({ users, myId }: { users: Profile[]; myId: string }) {
       <h2>
         Online / offline ({online.length} online)
       </h2>
+      <small>you went online after: {joinMs === null ? '…' : `${joinMs} ms`}</small>
       <ul className="presence">
         {sorted.map((u) => (
           <li key={u.user_id}>
@@ -124,11 +144,183 @@ function SendDm({ users, myId }: { users: Profile[]; myId: string }) {
   )
 }
 
-function Conversations({ users }: { users: Profile[] }) {
-  const [convs, setConvs] = useState<(Conversation & { messages: Message[] })[]>([])
+function CreateGroup({
+  users,
+  myId,
+  onCreated,
+}: {
+  users: Profile[]
+  myId: string
+  onCreated: () => void
+}) {
+  const [picked, setPicked] = useState<string[]>([])
+  const [msg, setMsg] = useState('')
+
+  async function create() {
+    setMsg('')
+    try {
+      const id = await createGroup(supabase, picked)
+      setMsg(`Created ${id}`)
+      setPicked([])
+      onCreated()
+    } catch (e) {
+      setMsg(errMsg(e))
+    }
+  }
+
+  return (
+    <section>
+      <h2>Create group (create_gc_conversation)</h2>
+      {users
+        .filter((u) => u.user_id !== myId)
+        .map((u) => (
+          <label key={u.user_id} style={{ display: 'block' }}>
+            <input
+              type="checkbox"
+              checked={picked.includes(u.user_id)}
+              onChange={(e) =>
+                setPicked((p) =>
+                  e.target.checked ? [...p, u.user_id] : p.filter((x) => x !== u.user_id),
+                )
+              }
+            />{' '}
+            {u.nickname}
+          </label>
+        ))}
+      <button onClick={create}>Create group ({picked.length + 1} members incl. you)</button>
+      {msg && <p className={msg.startsWith('Created') ? '' : 'error'}>{msg}</p>}
+    </section>
+  )
+}
+
+type ConvView = Conversation & { messages: Message[]; members: Member[] }
+
+function ConversationItem({
+  c,
+  users,
+  myId,
+  onChanged,
+}: {
+  c: ConvView
+  users: Profile[]
+  myId: string
+  onChanged: () => void
+}) {
+  const [text, setText] = useState('')
+  const [addId, setAddId] = useState('')
+  const [msg, setMsg] = useState('')
+  const nick = (id: string) => users.find((u) => u.user_id === id)?.nickname ?? id
+  const isOwner = c.type === 'GC' && c.owner_id === myId
+  const memberIds = c.members.map((m) => m.user_id)
+
+  async function run(fn: () => Promise<void>, reload = true) {
+    setMsg('')
+    try {
+      await fn()
+      if (reload) onChanged()
+    } catch (e) {
+      setMsg(errMsg(e))
+    }
+  }
+
+  async function send() {
+    if (!text) return
+    // no reload: realtime appends the message
+    await run(async () => {
+      await sendMessage(supabase, c.id, text)
+      setText('')
+    }, false)
+  }
+
+  return (
+    <div className="conv">
+      <b>{c.type}</b> <code>{c.id}</code>
+      {c.type === 'GC' && <> owner: {c.owner_id ? nick(c.owner_id) : '?'}</>}
+      <div>
+        <small>members:</small>{' '}
+        {c.members.map((m) => (
+          <span key={m.user_id} className="member">
+            {nick(m.user_id)}
+            {isOwner && m.user_id !== myId && (
+              <button
+                title="remove member"
+                onClick={() => run(() => removeGroupMember(supabase, c.id, m.user_id))}
+              >
+                ×
+              </button>
+            )}
+          </span>
+        ))}
+      </div>
+
+      {isOwner && (
+        <div>
+          <select value={addId} onChange={(e) => setAddId(e.target.value)}>
+            <option value="">— add member —</option>
+            {users
+              .filter((u) => !memberIds.includes(u.user_id))
+              .map((u) => (
+                <option key={u.user_id} value={u.user_id}>
+                  {u.nickname}
+                </option>
+              ))}
+          </select>{' '}
+          <button
+            disabled={!addId}
+            onClick={() =>
+              run(async () => {
+                await addGroupMember(supabase, c.id, addId)
+                setAddId('')
+              })
+            }
+          >
+            Add
+          </button>{' '}
+          <button onClick={() => confirm('Delete group?') && run(() => deleteGroup(supabase, c.id))}>
+            Delete group
+          </button>
+        </div>
+      )}
+
+      {c.messages.length === 0 ? (
+        <p>(no messages)</p>
+      ) : (
+        <ul>
+          {c.messages.map((m) => (
+            <li key={m.id}>
+              <small>{new Date(m.created_at).toLocaleString()}</small>{' '}
+              <b>{nick(m.from_id)}:</b> {m.content}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <input
+        placeholder="message…"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => e.key === 'Enter' && send()}
+      />{' '}
+      <button disabled={!text} onClick={send}>
+        Send
+      </button>
+      {msg && <p className="error">{msg}</p>}
+    </div>
+  )
+}
+
+function Conversations({
+  users,
+  myId,
+  refreshKey,
+}: {
+  users: Profile[]
+  myId: string
+  refreshKey: number
+}) {
+  const [convs, setConvs] = useState<ConvView[]>([])
   const [msg, setMsg] = useState('')
   const [rtStatus, setRtStatus] = useState('connecting…')
-  const nick = (id: string) => users.find((u) => u.user_id === id)?.nickname ?? id
 
   const knownIds = useRef(new Set<string>())
 
@@ -139,7 +331,11 @@ function Conversations({ users }: { users: Profile[] }) {
       knownIds.current = new Set(list.map((c) => c.id))
       setConvs(
         await Promise.all(
-          list.map(async (c) => ({ ...c, messages: await listMessages(supabase, c.id) })),
+          list.map(async (c) => ({
+            ...c,
+            messages: await listMessages(supabase, c.id),
+            members: await listMembers(supabase, c.id),
+          })),
         ),
       )
     } catch (e) {
@@ -147,10 +343,14 @@ function Conversations({ users }: { users: Profile[] }) {
     }
   }, [])
 
-  // Initial load + realtime: append new messages, reload when a new conversation appears.
+  // Reload on mount and whenever the parent bumps refreshKey (e.g. group created).
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     load()
+  }, [load, refreshKey])
+
+  // Realtime: append new messages, reload when a new conversation appears.
+  useEffect(() => {
     return subscribeToMessages(supabase, (m) => {
       if (!knownIds.current.has(m.conversation_id)) {
         load()
@@ -173,21 +373,7 @@ function Conversations({ users }: { users: Profile[] }) {
       {msg && <p className="error">{msg}</p>}
       {convs.length === 0 && <p>No conversations loaded.</p>}
       {convs.map((c) => (
-        <div key={c.id} className="conv">
-          <b>{c.type}</b> <code>{c.id}</code>
-          {c.messages.length === 0 ? (
-            <p>(no messages)</p>
-          ) : (
-            <ul>
-              {c.messages.map((m) => (
-                <li key={m.id}>
-                  <small>{new Date(m.created_at).toLocaleString()}</small>{' '}
-                  <b>{nick(m.from_id)}:</b> {m.content}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+        <ConversationItem key={c.id} c={c} users={users} myId={myId} onChanged={load} />
       ))}
     </section>
   )
@@ -197,6 +383,7 @@ export default function App() {
   const [session, setSession] = useState<Session | null>(null)
   const [users, setUsers] = useState<Profile[]>([])
   const [usersErr, setUsersErr] = useState('')
+  const [refreshKey, setRefreshKey] = useState(0)
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session))
@@ -233,7 +420,12 @@ export default function App() {
       <Users users={users} onLoad={loadUsers} />
       {usersErr && <p className="error">{usersErr}</p>}
       <SendDm users={users} myId={session.user.id} />
-      <Conversations users={users} />
+      <CreateGroup
+        users={users}
+        myId={session.user.id}
+        onCreated={() => setRefreshKey((k) => k + 1)}
+      />
+      <Conversations users={users} myId={session.user.id} refreshKey={refreshKey} />
     </>
   )
 }

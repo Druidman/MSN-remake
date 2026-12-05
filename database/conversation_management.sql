@@ -58,3 +58,23 @@ return;
 
 end;
 $$;
+
+
+create or replace function create_gc_conversation() returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+DECLARE
+v_conversation_id uuid;
+BEGIN
+-- make new gc
+-- if auth.uid() is null it will fail due to constrain
+INSERT INTO public.conversations(type, owner_id) VALUES('GC', auth.uid()) returning id into v_conversation_id;
+
+-- now add owner as a members
+INSERT INTO public.conversation_members(conversation_id, user_id) VALUES(v_conversation_id, auth.uid());
+
+return v_conversation_id;
+end;
+$$;

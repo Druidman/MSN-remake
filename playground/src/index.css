@@ -8,3 +8,5 @@ pre { background: #f4f4f4; padding: 0.5rem; overflow: auto; font-size: 0.85rem; 
 .presence { list-style: none; padding: 0; }
 .dot { display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: #bbb; margin-right: 0.5rem; }
 .dot.on { background: #2e9d4f; }
+.member { display: inline-block; background: #eee; border-radius: 4px; padding: 0 0.4rem; margin-right: 0.3rem; }
+.member button { border: none; background: none; cursor: pointer; padding: 0 0 0 0.2rem; }
