@@ -5,3 +5,6 @@ input, textarea, select, button { font: inherit; margin: 0.2rem 0; }
 pre { background: #f4f4f4; padding: 0.5rem; overflow: auto; font-size: 0.85rem; }
 .error { color: #b00020; }
 .conv { border-top: 1px solid #eee; padding: 0.5rem 0; }
+.presence { list-style: none; padding: 0; }
+.dot { display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: #bbb; margin-right: 0.5rem; }
+.dot.on { background: #2e9d4f; }

@@ -103,3 +103,44 @@ export function subscribeToMessages(
     if (channel) supabase.removeChannel(channel)
   }
 }
+
+// Shared channel name for presence; must be the same for every client.
+const ONLINE_TOPIC = 'online-users'
+// supabase.channel(name) returns an existing channel with that name, even one
+// that is still being removed, so wait for the previous removal to finish first.
+let onlineRemoval: Promise<unknown> = Promise.resolve()
+
+/**
+ * Marks the current user as online and reports the ids of everyone online.
+ * Uses Realtime Presence (no table needed). Returns an unsubscribe function.
+ */
+export function subscribeToOnlineUsers(
+  supabase: SupabaseClient,
+  myUserId: string,
+  onChange: (onlineUserIds: string[]) => void,
+): () => void {
+  let channel: ReturnType<SupabaseClient['channel']> | null = null
+  let cancelled = false
+
+  ;(async () => {
+    await onlineRemoval
+    if (cancelled) return
+    const ch = supabase.channel(ONLINE_TOPIC, {
+      config: { presence: { key: myUserId } },
+    })
+    channel = ch
+    ch.on('presence', { event: 'sync' }, () => {
+      // presence keys are user ids (several tabs of one user share a key)
+      onChange(Object.keys(ch.presenceState()))
+    }).subscribe(async (status) => {
+      if (status === 'SUBSCRIBED') {
+        await ch.track({ online_at: new Date().toISOString() })
+      }
+    })
+  })()
+
+  return () => {
+    cancelled = true
+    if (channel) onlineRemoval = supabase.removeChannel(channel)
+  }
+}

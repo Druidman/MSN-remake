@@ -7,6 +7,7 @@ import {
   listMyConversations,
   listMessages,
   subscribeToMessages,
+  subscribeToOnlineUsers,
   type Profile,
   type Conversation,
   type Message,
@@ -38,6 +39,33 @@ function Auth() {
       <button onClick={() => run('in')}>Sign in</button>{' '}
       <button onClick={() => run('up')}>Sign up</button>
       {msg && <p className="error">{msg}</p>}
+    </section>
+  )
+}
+
+function OnlineList({ users, myId }: { users: Profile[]; myId: string }) {
+  const [online, setOnline] = useState<string[]>([])
+
+  useEffect(() => subscribeToOnlineUsers(supabase, myId, setOnline), [myId])
+
+  const sorted = [...users].sort(
+    (a, b) => Number(online.includes(b.user_id)) - Number(online.includes(a.user_id)),
+  )
+
+  return (
+    <section>
+      <h2>
+        Online / offline ({online.length} online)
+      </h2>
+      <ul className="presence">
+        {sorted.map((u) => (
+          <li key={u.user_id}>
+            <span className={online.includes(u.user_id) ? 'dot on' : 'dot'} />
+            {u.nickname}
+            {u.user_id === myId && ' (you)'}
+          </li>
+        ))}
+      </ul>
     </section>
   )
 }
@@ -201,6 +229,7 @@ export default function App() {
         Signed in as <b>{session.user.email}</b> (<code>{session.user.id}</code>){' '}
         <button onClick={() => supabase.auth.signOut()}>Sign out</button>
       </p>
+      <OnlineList users={users} myId={session.user.id} />
       <Users users={users} onLoad={loadUsers} />
       {usersErr && <p className="error">{usersErr}</p>}
       <SendDm users={users} myId={session.user.id} />
