@@ -22,12 +22,12 @@ function Option({option} : {option: Option}) {
     </>
   )
 }
-function DropDown({text, options} : {text: string, options: Option[]}) {
+function DropDown({text, options, underlined} : {text: string, options: Option[], underlined:boolean}) {
   const [toggled, setToggled] = useState(false);
   return (
     <div>
       <button className="dropDownToggle" onClick={()=>{setToggled(!toggled)}}>
-        {text}
+        {underlined ? <div className="underlined">{text.slice(0, 1)}</div>:<div>{text.slice(0, 1)}</div>}{text.slice(1, text.length)}
       </button>
       {
         toggled ? <div className="dropDown">{options.map((option)=>{return <Option option={option}></Option>})}</div> : <></>
@@ -47,8 +47,36 @@ function IconButton({src, text, func}:{src:string, text:string, func:()=>void}) 
   )
 }
 
+interface User {
+  name:string,
+  status:string,
+}
+function UserButton({user, setUiState}:{user:User, setUiState:React.Dispatch<React.SetStateAction<string>>}) {
+  return (
+    <div className="user-div">
+      <img src={MSNLogo} width="12px" height="12px"></img>
+      <button onClick={()=>{setUiState("message")}}>{user.name} ({user.status})</button>
+    </div>
+  )
+}
+function UserCategory({text, users, setUiState}:{text:string, users:User[], setUiState:React.Dispatch<React.SetStateAction<string>>}) {
+  const [showing, setShowing] = useState(true);
+  return (
+    <div>
+      <button className="category-button" onClick={()=>{setShowing(!showing)}}>{text}</button>
+      {showing ? 
+        <div className="category-list-div">
+          <ul className="category-list">
+            {users.map((user)=>{return <li><UserButton user={user} setUiState={setUiState}></UserButton></li>})}
+          </ul>
+        </div>:<></>}
+    </div>
+  )
+}
+
 function App() {
-  //const [greetMsg, setGreetMsg] = useState("");
+  const [uistate, setUistate] = useState("home");
+  const [conv, setConv] = useState(null);
 
   return (
     <div id="container">
@@ -61,10 +89,10 @@ function App() {
         </div>
       </header>
       <div id="top-dropdowns">
-        <DropDown text="File" options={[{"text":"Open", "function":()=>{}}]}></DropDown>
-        <DropDown text="Actions" options={[{"text":"Open", "function":()=>{}}]}></DropDown>
-        <DropDown text="Tools" options={[{"text":"Open", "function":()=>{}}]}></DropDown>
-        <DropDown text="Help" options={[{"text":"Open", "function":()=>{}}]}></DropDown>
+        <DropDown text="File" options={[{"text":"Open", "function":()=>{}}]} underlined={true}></DropDown>
+        <DropDown text="Actions" options={[{"text":"Open", "function":()=>{}}]} underlined={true}></DropDown>
+        <DropDown text="Tools" options={[{"text":"Open", "function":()=>{}}]} underlined={true}></DropDown>
+        <DropDown text="Help" options={[{"text":"Open", "function":()=>{}}]} underlined={true}></DropDown>
       </div>
       <main>
         <Window id="main-window">
@@ -74,9 +102,18 @@ function App() {
               My Status
             </div>
           </div>
-          <div id="message-part">
-            <img src={MSNLogo} id="trans-logo"></img>
-          </div>
+          {uistate == "home" ? 
+            <div id="message-part">
+              <img src={MSNLogo} id="trans-logo"></img>
+              <UserCategory text="Online" users={[{"name":"solen", "status":"online"}]} setUiState={setUistate}></UserCategory>
+              <UserCategory text="Offline" users={[{"name":"bober", "status":"offline"}]} setUiState={setUistate}></UserCategory>
+            </div>:uistate == "message" ?
+            <div id="message-part">
+              <img src={MSNLogo} id="trans-logo"></img>
+            </div>:
+            <div>
+              <img src={MSNLogo} id="trans-logo"></img>
+            </div>}
           <div id="actions">
             <p id="wantto">I want to...</p>
             <IconButton src={MSNLogo} text="Add a Contact" func={()=>{}}></IconButton>

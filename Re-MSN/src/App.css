@@ -51,6 +51,9 @@ img {
   justify-content: left;
   padding-left: 10px;
 }
+.underlined {
+  text-decoration: underline;
+}
 
 main {
   height: 360px;
@@ -65,7 +68,7 @@ main {
 
 footer {
   background-color: #FFFFFF;
-  height: 87px;
+  height: 85px;
 }
 
 #status-pres {
@@ -116,6 +119,8 @@ footer {
 .dropDownToggle {
   border: none;
   background: none;
+  display: flex;
+  flex-direction: row;
 }
 
 .dropDown {
@@ -141,4 +146,26 @@ footer {
 }
 .icoButton:click {
   background-color: rgba(0, 0, 0, 0.4);
+}
+
+.category-list {
+  list-style: none;
+  margin: 0;
+}
+.category-list * {
+  margin: 0;
+}
+.category-button {
+  border: none;
+  background: none;
+}
+
+.user-div {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+.user-div button {
+  border: none;
+  background: none;
 }
