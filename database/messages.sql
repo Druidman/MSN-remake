@@ -1,9 +1,11 @@
 create table messages (
     id uuid not null default uuid_generate_v4(),
 
-    from_id uuid not null references auth.users(id) on delete cascade on update cascade default auth.uid(),
-    to_id uuid not null references auth.users(id) on delete cascade on update cascade,
-    -- can be the same
+    conversation_id uuid not null,
+    from_id uuid not null default auth.uid(),
+
+    foreign key (conversation_id, from_id) references public.conversation_members(conversation_id, user_id)
+    on delete cascade on update cascade,
 
     content text not null,
 
@@ -13,31 +15,30 @@ create table messages (
 );
 
 
-create policy "messages - view sent own" on public.messages
+
+create policy "messages - view if in conversation" on public.messages
 as permissive
 for select
 to authenticated
 using (
-    auth.uid() is not null and auth.uid()=from_id
-);
-
-create policy "messages - view received own" on public.messages
-as permissive
-for select
-to authenticated
-using (
-    auth.uid() is not null and auth.uid()=to_id
+    auth.uid() is not null and 
+    exists (
+        select 1 from public.conversation_members cm where 
+        cm.user_id=auth.uid() and cm.conversation_id=conversation_id
+    )
 );
 
 
-create policy "messages - create own" on public.messages
+create policy "messages - create if in conversation" on public.messages
 as permissive
 for insert
 to authenticated
 with check (
-    auth.uid() is not null and from_id=auth.uid()
+    auth.uid() is not null and exists (
+        select 1 from public.conversation_members cm where 
+        cm.user_id=auth.uid() and cm.conversation_id=conversation_id
+    )
 );
 
 -- no delete
-
 -- no update
