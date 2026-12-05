@@ -232,3 +232,46 @@ export async function sendMessage(
     .insert({ conversation_id: conversationId, content })
   if (error) throw error
 }
+
+/**
+ * Live feed of conversation_members INSERT/DELETE (people added to / removed from
+ * conversations, incl. group deletion via cascade).
+ * Requires: `alter publication supabase_realtime add table public.conversation_members;`
+ * INSERTs are filtered by RLS. DELETEs are NOT (Postgres can't check access to a
+ * deleted row), so every subscriber gets them with only the primary key
+ * (conversation_id, user_id); filter on the client.
+ * Returns an unsubscribe function.
+ */
+export function subscribeToMembers(
+  supabase: SupabaseClient,
+  onChange: (event: 'INSERT' | 'DELETE', member: Pick<Member, 'conversation_id' | 'user_id'>) => void,
+  onStatus?: (status: string, err?: Error) => void,
+): () => void {
+  let channel: ReturnType<SupabaseClient['channel']> | null = null
+  let cancelled = false
+
+  ;(async () => {
+    const { data } = await supabase.auth.getSession()
+    await supabase.realtime.setAuth(data.session?.access_token ?? null)
+    if (cancelled) return
+
+    channel = supabase
+      .channel(`members-feed-${crypto.randomUUID()}`)
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'conversation_members' },
+        (payload) => onChange('INSERT', payload.new as Member),
+      )
+      .on(
+        'postgres_changes',
+        { event: 'DELETE', schema: 'public', table: 'conversation_members' },
+        (payload) => onChange('DELETE', payload.old as Member),
+      )
+      .subscribe((status, err) => onStatus?.(status, err))
+  })()
+
+  return () => {
+    cancelled = true
+    if (channel) supabase.removeChannel(channel)
+  }
+}

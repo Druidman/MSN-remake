@@ -8,6 +8,7 @@ import {
   listMessages,
   subscribeToMessages,
   subscribeToOnlineUsers,
+  subscribeToMembers,
   createGroup,
   addGroupMember,
   removeGroupMember,
@@ -321,6 +322,7 @@ function Conversations({
   const [convs, setConvs] = useState<ConvView[]>([])
   const [msg, setMsg] = useState('')
   const [rtStatus, setRtStatus] = useState('connecting…')
+  const [rtMembersStatus, setRtMembersStatus] = useState('connecting…')
 
   const knownIds = useRef(new Set<string>())
 
@@ -366,10 +368,27 @@ function Conversations({
     }, (status, err) => setRtStatus(err ? `${status}: ${err.message}` : status))
   }, [load])
 
+  // Realtime: membership changes -> reload. Covers being added to / removed from a
+  // group, others being added/removed, and group deletion (cascade).
+  useEffect(() => {
+    return subscribeToMembers(
+      supabase,
+      (event, m) => {
+        // DELETE events reach everyone (no RLS), so ignore unrelated ones
+        if (event === 'DELETE' && m.user_id !== myId && !knownIds.current.has(m.conversation_id)) {
+          return
+        }
+        load()
+      },
+      (status, err) => setRtMembersStatus(err ? `${status}: ${err.message}` : status),
+    )
+  }, [load, myId])
+
   return (
     <section>
       <h2>My conversations + messages (live)</h2>
-      <button onClick={load}>Reload</button> realtime: <code>{rtStatus}</code>
+      <button onClick={load}>Reload</button> realtime messages: <code>{rtStatus}</code>, members:{' '}
+      <code>{rtMembersStatus}</code>
       {msg && <p className="error">{msg}</p>}
       {convs.length === 0 && <p>No conversations loaded.</p>}
       {convs.map((c) => (
