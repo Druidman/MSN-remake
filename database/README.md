@@ -1,0 +1,1 @@
+# db table creation files for supabase
