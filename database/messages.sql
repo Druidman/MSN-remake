@@ -22,10 +22,8 @@ for select
 to authenticated
 using (
     auth.uid() is not null and 
-    exists (
-        select 1 from public.conversation_members cm where 
-        cm.user_id=auth.uid() and cm.conversation_id=conversation_id
-    )
+
+    is_member_of_conversation(messages.conversation_id)
 );
 
 
@@ -34,10 +32,7 @@ as permissive
 for insert
 to authenticated
 with check (
-    auth.uid() is not null and exists (
-        select 1 from public.conversation_members cm where 
-        cm.user_id=auth.uid() and cm.conversation_id=conversation_id
-    )
+    from_id=auth.uid() and auth.uid() is not null and is_member_of_conversation(messages.conversation_id)
 );
 
 -- no delete

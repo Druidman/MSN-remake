@@ -1,5 +1,5 @@
 create table conversations (
-    id uuid not null primary default gen_random_uuid(),
+    id uuid not null primary key default gen_random_uuid(),
     owner_id uuid default null,
 
     type varchar(20) not null default 'DM',
@@ -24,10 +24,7 @@ as permissive
 for SELECT
 to authenticated
 using (
-    exists (
-        select 1 from public.conversation_members cm where 
-        cm.user_id=auth.uid() and cm.conversation_id=id
-    )
+    is_member_of_conversation(id)
 );
 
 create policy "conversations - delete owned groups" on public.conversations

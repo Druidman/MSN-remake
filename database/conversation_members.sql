@@ -17,9 +17,7 @@ as permissive
 for select
 to authenticated
 using (
-    exists (
-        select 1 from public.conversation_members cm where cm.conversation_id=conversation_id and cm.user_id=auth.uid()
-    )
+    is_member_of_conversation(conversation_id)
 );
 
 create policy "conversation_members - insert new gc members" on public.conversation_members
@@ -45,4 +43,11 @@ using (
     )
 );
 
+create function is_member_of_conversation(conv_id uuid) returns boolean
+language sql
+security definer
+set search_path = 'public'
+as $$
+    SELECT exists(select 1 from public.conversation_members cm where cm.conversation_id=conv_id and cm.user_id=auth.uid())
+$$;
 

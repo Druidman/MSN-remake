@@ -1,0 +1,7 @@
+body { font-family: system-ui, sans-serif; max-width: 800px; margin: 2rem auto; padding: 0 1rem; }
+section { border: 1px solid #ccc; border-radius: 6px; padding: 1rem; margin-bottom: 1rem; }
+h2 { margin-top: 0; font-size: 1.1rem; }
+input, textarea, select, button { font: inherit; margin: 0.2rem 0; }
+pre { background: #f4f4f4; padding: 0.5rem; overflow: auto; font-size: 0.85rem; }
+.error { color: #b00020; }
+.conv { border-top: 1px solid #eee; padding: 0.5rem 0; }
