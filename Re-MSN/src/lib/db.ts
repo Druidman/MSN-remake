@@ -189,21 +189,21 @@ export function useUsers() {
   }
 }
 
-export function useDms(dmWithUserProfile: Profile) {
+export function useDms(dmWithUserProfile?: Profile) {
   const {user} = useAuth()
   const {
     data: conversationId
   } = useQuery({
-    queryKey: ['dms', user?.id, dmWithUserProfile.user_id],
+    queryKey: ['dms', user?.id, dmWithUserProfile?.user_id],
     queryFn: async ()=>{
-      const {data, error} = await supabase.rpc("get_dm_conversation_id", {with_user_id: dmWithUserProfile.user_id})
+      const {data, error} = await supabase.rpc("get_dm_conversation_id", {with_user_id: dmWithUserProfile?.user_id})
 
       if (error) throw error
       
       console.log(data)
       return data
     },
-    enabled: !!user?.id && !!dmWithUserProfile.user_id
+    enabled: !!user?.id && !!dmWithUserProfile?.user_id
   })
   const sendDm = async (
     toId: string,

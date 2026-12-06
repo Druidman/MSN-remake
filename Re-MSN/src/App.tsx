@@ -83,9 +83,9 @@ function Message({text, sender}:{text:string, sender:string}) {
   )
 }
 
-function MessagingWindow({currentlyChattingWithUser} : {currentlyChattingWithUser: ProfileWithStatus}){
+function MessagingWindow({currentlyChattingWithUser} : {currentlyChattingWithUser: ProfileWithStatus | null}){
   
-  const {sendDm, conversationId} = useDms(currentlyChattingWithUser)
+  const {sendDm, conversationId} = useDms(currentlyChattingWithUser ?? undefined)
   const {messages} = useConversation(conversationId)
   const {profile} = useAuth()
   const [message, setMessage] = useState('')
@@ -95,13 +95,17 @@ function MessagingWindow({currentlyChattingWithUser} : {currentlyChattingWithUse
       <div id="conv">
         <p>To: {currentlyChattingWithUser?.nickname}</p>
         <li className="messagesList">
-          {messages?.map((message)=>{return <ul key={message.id}><Message  text={message.content} sender={message.from_id == currentlyChattingWithUser.user_id ? currentlyChattingWithUser.nickname : profile?.nickname ?? 'unknown'}/></ul>})}
+          {messages?.map((message)=>{return <ul key={message.id}><Message  text={message.content} sender={message.from_id == currentlyChattingWithUser?.user_id ? currentlyChattingWithUser.nickname : profile?.nickname ?? 'unknown'}/></ul>})}
         </li>
         
       </div>
       <div id="send">
         <input type="text" placeholder="Type your message here" id="message-input" onChange={e => setMessage(e.target.value)}></input>
-        <button onClick={async ()=> await sendDm(currentlyChattingWithUser.user_id, message)}>-&gt;</button>
+        <button onClick={async ()=> {
+          if (currentlyChattingWithUser){
+            await sendDm(currentlyChattingWithUser.user_id, message)
+          }
+        }}>-&gt;</button>
       </div>
     </div> 
   )
@@ -158,7 +162,7 @@ function App() {
 
               : windowState == "message" ?
 
-              <MessagingWindow currentlyChattingWithUser={currentlyChattingWithUser!}/>
+              <MessagingWindow currentlyChattingWithUser={currentlyChattingWithUser}/>
 
               :
               <div id='message-part'>Not found</div>
