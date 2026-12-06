@@ -6,7 +6,7 @@ import BlueGuy from "./assets/blueguy.png"
 import RedGuy from "./assets/redguy.png"
 import "./App.css";
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { Conversation, Message, ProfileWithStatus, useAuth, useConversation, useDms, useGroup, useGroups, useUser, useUsers } from "./lib/db";
+import { Conversation, Message, ProfileWithStatus, useAuth, useConversation, useConversations, useDm, useDms, useGroup, useGroups, useUser, useUsers } from "./lib/db";
 import { useQueryClient } from "@tanstack/react-query";
 const appWindow = getCurrentWindow();
 await appWindow.setAlwaysOnTop(true);
@@ -61,23 +61,33 @@ function IconButton({src, text, func}:{src:string, text:string, func:()=>void}) 
   )
 }
 
-function UserButton({user, setWindowState, setCurrentlyChattingWithUser}:{user: ProfileWithStatus, setWindowState:React.Dispatch<React.SetStateAction<string>>, setCurrentlyChattingWithUser:React.Dispatch<React.SetStateAction<ProfileWithStatus | null>>}) {
+function UserButton({user, setWindowState, setCurrentlyChattingWithUser}:{user: ProfileWithStatus | null, setWindowState:React.Dispatch<React.SetStateAction<string>>, setCurrentlyChattingWithUser:React.Dispatch<React.SetStateAction<ProfileWithStatus | null>>}) {
   return (
     <div className="user-div">
-      <img src={user.status=="online" ? BlueGuy : RedGuy} width="12px" height="12px"></img>
-      <button onClick={()=>{setCurrentlyChattingWithUser(user); setWindowState("message")}}>{user.nickname} ({user.status})</button>
+      <img src={user?.status=="online" ? BlueGuy : RedGuy} width="12px" height="12px"></img>
+      <button onClick={()=>{setCurrentlyChattingWithUser(user); setWindowState("message")}}>{user?.nickname} ({user?.status})</button>
     </div>
   )
 }
-function UserCategory({text, users, setWindowState, setCurrentlyChattingWithUser}:{text:string, users: ProfileWithStatus[], setWindowState:React.Dispatch<React.SetStateAction<string>>, setCurrentlyChattingWithUser:React.Dispatch<React.SetStateAction<ProfileWithStatus | null>>}) {
+function DmRow({conversationId, setWindowState, setCurrentlyChattingWithUser}:{conversationId:string, setWindowState:React.Dispatch<React.SetStateAction<string>>, setCurrentlyChattingWithUser:React.Dispatch<React.SetStateAction<ProfileWithStatus | null>>}) {
+  const {user_id} = useDm(conversationId)
+  const {profilesWithStatuses} = useUsers()
+  const other = profilesWithStatuses?.find((p) => p.user_id === user_id) ?? null
+  if (!other) return null
+  return <li><UserButton user={other} setWindowState={setWindowState} setCurrentlyChattingWithUser={setCurrentlyChattingWithUser}/></li>
+}
+
+function DmCategory({text, conversations, setWindowState, setCurrentlyChattingWithUser}:{text:string, conversations: Conversation[], setWindowState:React.Dispatch<React.SetStateAction<string>>, setCurrentlyChattingWithUser:React.Dispatch<React.SetStateAction<ProfileWithStatus | null>>}) {
   const [showing, setShowing] = useState(true);
+
   return (
     <div>
       <button className="category-button" onClick={()=>{setShowing(!showing)}}>{text}</button>
       {showing ? 
         <div className="category-list-div">
           <ul className="category-list">
-            {users?.map((user)=>{if (user.status == text.toLowerCase()) {return <li key={user.nickname}><UserButton user={user} setWindowState={setWindowState} setCurrentlyChattingWithUser={setCurrentlyChattingWithUser}></UserButton></li>}})}
+            {conversations && conversations.length > 0 ? conversations.map((c) => <DmRow key={c.id} conversationId={c.id} setWindowState={setWindowState} setCurrentlyChattingWithUser={setCurrentlyChattingWithUser}/>)
+  : <li><button onClick={()=>setWindowState('newchat')}>Add new friends</button></li>}
           </ul>
         </div>:<></>}
     </div>
@@ -119,7 +129,7 @@ function Message({message, sender_id}:{message:Message, sender_id:string}) {
 function MessagingWindow({currentlyChattingWithUser} : {currentlyChattingWithUser: ProfileWithStatus | null}){
   
   const {sendDm, conversationId} = useDms(currentlyChattingWithUser ?? undefined)
-  console.log(conversationId)
+  
   const {messages} = useConversation(conversationId)
   
   const [message, setMessage] = useState('')
@@ -188,9 +198,9 @@ function MessagingWindowGroups({currentGroup} : {currentGroup: Conversation | nu
   
   const conversationId = currentGroup?.id
   const {sendMessage} = useGroup(currentGroup?.id)
-  console.log(conversationId)
+  
   const {messages} = useConversation(conversationId)
-  const {profile} = useAuth()
+  
   const [message, setMessage] = useState('')
 
   const submit = async ()=>{
@@ -239,8 +249,9 @@ function App() {
   const {signUp, signIn, signOut, isAuthenticated, errorSigningIn, errorSigningOut, errorSigningUp, profile} = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const {profilesWithStatuses} = useUsers()
+  
   const {groups} = useGroups()
+  const {conversations} = useConversations()
   const {changeNickname} = useUser(profile?.user_id)
   const [nickname, setNickname] = useState(profile?.nickname)
 
@@ -289,9 +300,8 @@ function App() {
             windowState == "home" ?
               <div id="message-part">
                 <img src={MSNLogo} id="trans-logo"></img>
-                <UserCategory text="Online" users={profilesWithStatuses?.filter((profile2)=>profile2.user_id!=profile?.user_id) ?? []} setCurrentlyChattingWithUser={setCurrentlyChattingWithUser} setWindowState={setWindowState}></UserCategory>
-                <UserCategory text="Offline" users={profilesWithStatuses?.filter((profile2)=>profile2.user_id!=profile?.user_id) ?? []} setCurrentlyChattingWithUser={setCurrentlyChattingWithUser} setWindowState={setWindowState}></UserCategory>
-                <GroupCategory name="Groups" groups={groups ?? []} setCurrentGroup={setCurrentGroup} setWindowState={setWindowState}></GroupCategory>
+                <DmCategory text="Dms" conversations={conversations?.filter((conv)=>conv.type=='DM') ?? []} setCurrentlyChattingWithUser={setCurrentlyChattingWithUser} setWindowState={setWindowState}/>
+                <GroupCategory name="Groups" groups={groups ?? []} setCurrentGroup={setCurrentGroup} setWindowState={setWindowState}/>
               </div>
 
               : windowState == "message" ?

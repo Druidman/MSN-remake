@@ -78,9 +78,6 @@ export function useAuth() {
     },
     onSuccess: async () => {
       await refetch()
-    },
-    onError: ()=>{
-      console.log('asdasd')
     }
   })
 
@@ -127,11 +124,12 @@ export function useUser(user_id?: string) {
         .maybeSingle()
 
       if (error) throw error
-      console.log(data)
+      
       return data as Profile
     },
     enabled: !!user_id
   })
+
   const {
     mutateAsync: changeNickname,
   } = useMutation({
@@ -146,6 +144,7 @@ export function useUser(user_id?: string) {
 
   })
 
+  
   return {
     profile: user,
     isFetching,
@@ -208,6 +207,27 @@ export function useUsers() {
     }))
   }
 }
+export function useDm(conversation_id?: string){
+  const {profile} = useAuth()
+
+  const {
+    data: user_id
+  } = useQuery({
+    queryKey: ['dms', profile?.user_id, conversation_id],
+    queryFn: async ()=>{
+      const {data, error} = await supabase.rpc("get_user_id_from_dm", {p_conversation_id: conversation_id})
+
+      if (error) throw error
+      
+      
+      return data
+    },
+    enabled: !!profile?.user_id && !!conversation_id
+  })
+
+  return {user_id}
+
+}
 
 export function useDms(dmWithUserProfile?: Profile) {
   const {user} = useAuth()
@@ -220,11 +240,12 @@ export function useDms(dmWithUserProfile?: Profile) {
 
       if (error) throw error
       
-      console.log(data)
+      
       return data
     },
     enabled: !!user?.id && !!dmWithUserProfile?.user_id
   })
+
   const sendDm = async (
     toId: string,
     content: string,
@@ -281,7 +302,7 @@ export function useConversation(conversation_id?: string) {
       if (error) throw error
       // through this time so since after fetch completed and data was going to us realtime could have received smth so we do dedup instead of 
       // simple wipe of realtime
-      console.log(data)
+      
       const messagesSet = new Set(data)
 
       // realtimeMessages.forEach((message)=>{
@@ -293,17 +314,19 @@ export function useConversation(conversation_id?: string) {
       // })
       // after adding could have missed ones we wipe
       setRealtimeMessages([])
-      console.log(data)
+      
       return data as Message[]
     },
     staleTime: 15_000
   })
 
+  
+
   const {subscribeToMessages} = useRealtime()
 
   useEffect(()=>{
     return subscribeToMessages((message: Message)=>{
-      console.log([...realtimeMessages, message])
+      
       setRealtimeMessages(realtimeMessages=>[...realtimeMessages, message])
     })
   }, [])
