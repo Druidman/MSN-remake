@@ -78,6 +78,9 @@ main {
   background-color: #FFFFFF;
   height: 100%;
 }
+#main-window * {
+  z-index: 0;
+}
 
 ul {
   padding: 0 20px;
@@ -292,23 +295,23 @@ footer {
 }
 .orange {
   height: 100%;
-  width: 14%;
+  width: 15%;
   background-color: rgb(252, 75, 41);
 }
 .blue {
   height: 100%;
-  width: 14%;
+  width: 15%;
   background-color: rgb(27, 96, 155);
 }
 .green {
   height: 100%;
-  width: 14%;
+  width: 15%;
   background-color: rgb(53, 148, 92);
 }
 
 .messagesList {
   display: flex;
-  flex-direction: column;
+  flex-direction: column-reverse;
   overflow: scroll;
 }
 
