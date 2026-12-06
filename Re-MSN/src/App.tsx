@@ -198,7 +198,7 @@ function MessagingWindowGroups({currentGroup} : {currentGroup: Conversation | nu
       <div id="conv">
         <p>To: {currentGroup?.name}</p>
         <ul className="messagesList">
-          {messages?.slice(0).reverse().map((message)=>{return <li key={message.id}><Message  text={message.content} sender={message.from_id == currentGroup?.group_id ? currentGroup.name : profile?.nickname ?? 'unknown'}/></li>})}
+          {messages?.slice(0).reverse().map((message)=>{return <li key={message.id}><Message  text={message.content} sender={message.from_id == currentGroup?.id ? currentGroup.name : profile?.nickname ?? 'unknown'}/></li>})}
         </ul>
         
       </div>
