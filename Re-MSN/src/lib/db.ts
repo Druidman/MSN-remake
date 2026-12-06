@@ -189,9 +189,23 @@ export function useUsers() {
   }
 }
 
-export function useDms() {
+export function useDms(dmWithUserProfile: Profile) {
+  const {user} = useAuth()
+  const {
+    data: conversationId
+  } = useQuery({
+    queryKey: ['dms', user?.id, dmWithUserProfile.user_id],
+    queryFn: async ()=>{
+      const {data, error} = await supabase.rpc("get_dm_conversation_id", {with_user_id: dmWithUserProfile.user_id})
+
+      if (error) throw error
+      
+      console.log(data)
+      return data
+    },
+    enabled: !!user?.id && !!dmWithUserProfile.user_id
+  })
   const sendDm = async (
-    supabase: SupabaseClient,
     toId: string,
     content: string,
   ) => {
@@ -199,14 +213,16 @@ export function useDms() {
     if (error) throw error
   }
 
+
   return {
-    sendDm
+    sendDm,
+    conversationId
   }
 }
 
 
 export function useConversation(conversation_id?: string) {
-
+  const [realtimeMessages, setRealtimeMessages] = useState<Message[]>([])
   const {
     data: conversation,
     isFetching,
@@ -240,18 +256,42 @@ export function useConversation(conversation_id?: string) {
         .from('messages')
         .select('id, conversation_id, from_id, content, created_at')
         .eq('conversation_id', conversation_id)
-        .order('created_at')
+        .order('created_at',{ascending: true})
 
       if (error) throw error
+      // through this time so since after fetch completed and data was going to us realtime could have received smth so we do dedup instead of 
+      // simple wipe of realtime
+      console.log(data)
+      const messagesSet = new Set(data)
+
+      realtimeMessages.forEach((message)=>{
+        if (!messagesSet.has(message)){
+          
+          data.push(message)
+          // we can do that because we know that realtime cannot have duplicates
+        }
+      })
+      // after adding could have missed ones we wipe
+      setRealtimeMessages([])
+      console.log(data)
       return data as Message[]
     }
   })
+
+  const {subscribeToMessages} = useRealtime()
+
+  useEffect(()=>{
+    return subscribeToMessages((message: Message)=>{
+      console.log([...realtimeMessages, message])
+      setRealtimeMessages(realtimeMessages=>[...realtimeMessages, message])
+    })
+  }, [])
 
   return {
     isFetching,
     error,
     conversation,
-    messages,
+    messages: [...(messages ?? []), ...realtimeMessages ],
     isFetchingMessages,
     messagesError
   }
@@ -294,8 +334,7 @@ const ONLINE_TOPIC = 'online-users'
 let onlineRemoval: Promise<unknown> = Promise.resolve()
 
 export function useRealtime() {
-  const subscribeToMessages = async (
-    supabase: SupabaseClient,
+  const subscribeToMessages = (
     onInsert: (message: Message) => void,
     onStatus?: (status: string, err?: Error) => void,
   ) => {

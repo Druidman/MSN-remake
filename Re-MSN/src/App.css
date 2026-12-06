@@ -157,7 +157,7 @@ footer {
 
 #conv {
   margin: 0 5px;
-  border-top-left-radius: 7px;
+  border-top-left-radius: px;
   border-top-right-radius: 7px;
   border: 2px solid rgb(171, 175, 180);
   border-bottom: none;
@@ -273,7 +273,7 @@ footer {
 }
 
 .message {
-  padding: 0 5px;
+  padding: 0 0px;
   width: 80%;
   font-size: 13px;
   margin: 0 5px;
@@ -301,4 +301,11 @@ footer {
   height: 100%;
   width: 14%;
   background-color: rgb(53, 148, 92);
+}
+
+.messagesList {
+  display: flex;
+  flex-direction: column;
+  overflow: scroll;
+  gap: 1px;
 }

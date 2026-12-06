@@ -1,10 +1,7 @@
 import { useState } from "react";
 import MSNLogo from "./assets/logo.png"
 import PlusSign from "./assets/plus.png"
-import MSNLogo2 from "./assets/logo2.png"
-import BlueGuy from "./assets/blueguy.png"
-import RedGuy from "./assets/redguy.png"
-import { invoke } from "@tauri-apps/api/core";
+
 import "./App.css";
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { Profile, ProfileWithStatus, useAuth, useUser, useUsers } from "./lib/db";
@@ -58,7 +55,7 @@ function IconButton({src, text, func}:{src:string, text:string, func:()=>void}) 
 function UserButton({user, setWindowState}:{user: ProfileWithStatus, setWindowState:React.Dispatch<React.SetStateAction<string>>}) {
   return (
     <div className="user-div">
-      <img src={user.status=="online" ? BlueGuy : RedGuy} width="12px" height="12px"></img>
+      <img src={MSNLogo} width="12px" height="12px"></img>
       <button onClick={()=>{setWindowState("message")}}>{user.nickname} ({user.status})</button>
     </div>
   )
@@ -71,7 +68,7 @@ function UserCategory({text, users, setWindowState}:{text:string, users: Profile
       {showing ? 
         <div className="category-list-div">
           <ul className="category-list">
-            {users?.map((user)=>{if (user.status == text.toLowerCase()) {return <li key={user.nickname}><UserButton user={user} setWindowState={setWindowState}></UserButton></li>}})}
+            {users?.map((user)=>{return <li key={user.nickname}><UserButton user={user} setWindowState={setWindowState}></UserButton></li>})}
           </ul>
         </div>:<></>}
     </div>
@@ -88,17 +85,17 @@ function Message({text, sender}:{text:string, sender:string, user:string}) {
 
 function App() {
   const [windowState, setWindowState] = useState("home");
+  // const [user] = useState("default");
   const {signUp, signIn, signOut, isAuthenticated, errorSigningIn, errorSigningOut, errorSigningUp, profile} = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const {users, profilesWithStatuses} = useUsers()
-
   //const {conv, setConv} = useConv();
 
   return (
     <div id="container">
       <header data-tauri-drag-region className="tilebar">
-        <div><img src={MSNLogo} width="12px" height="12px"></img>&nbsp; MSN Messenger</div>
+        <div><img src={MSNLogo} width="10px" height="10px"></img>MSN Messenger</div>
         <div>
           <button className="top-button" id="titlebar-minimize" onClick={() => appWindow.minimize()}>-</button>
           <button className="top-button" id="titlebar-close" onClick={() => appWindow.close()}>X</button>
@@ -108,10 +105,10 @@ function App() {
         <DropDown text="File" options={[{"text":"Open", "function":()=>{}}]} underlined={true}></DropDown>
         <DropDown text="Actions" options={[{"text":"Open", "function":()=>{}}]} underlined={true}></DropDown>
         <DropDown text="Tools" options={[{"text":"Open", "function":()=>{}}]} underlined={true}></DropDown>
-        <DropDown text="Help" options={[{"text":"Minimize", "function":()=>{setWindowState("help")}}]} underlined={true}></DropDown>
+        <DropDown text="Help" options={[{"text":"Open", "function":()=>{}}]} underlined={true}></DropDown>
         <DropDown text="Account" options={
           isAuthenticated ?
-          [{"text":`${profile?.nickname}`, "function":()=>{}}, {"text":`Log out`, "function":()=>{signOut()}}]
+          [{"text":`Hello ${profile?.nickname}`, "function":()=>{}}, {"text":`Log out...`, "function":()=>{signOut()}}]
           :
           [{"text":"Log in", "function":()=>{setWindowState("login")}}]
         } underlined={true}></DropDown>
@@ -122,21 +119,16 @@ function App() {
           <div id="status-pres">
             <img src={MSNLogo} width="30px" height="30px"></img>
             <div id="status-div">
-              &nbsp;&nbsp; My Status: <br />
-              &nbsp;&nbsp; <b>{profile?.nickname}</b> (Online)
-              <div className="colors">
-                <div className="orange"></div>
-                <div className="blue"></div>
-                <div className="green"></div>
-              </div>
+              My Status
             </div>
           </div>
           {isAuthenticated ? 
             windowState == "home" ?
               <div id="message-part">
                 <img src={MSNLogo} id="trans-logo"></img>
-                <UserCategory text="Online" users={profilesWithStatuses ?? []} setWindowState={setWindowState}></UserCategory>
-                <UserCategory text="Offline" users={profilesWithStatuses ?? []} setWindowState={setWindowState}></UserCategory>
+                <UserCategory text="Regular" users={profilesWithStatuses ?? []} setWindowState={setWindowState}></UserCategory>
+                {/* <UserCategory text="Online" users={[{"name":"solen", "status":"online"}]} setWindowState={setWindowState}></UserCategory>
+                <UserCategory text="Offline" users={[{"name":"bober", "status":"offline"}]} setWindowState={setWindowState}></UserCategory> */}
               </div>
 
               : windowState == "message" ?
@@ -145,35 +137,14 @@ function App() {
                 <img src={MSNLogo} id="trans-logo"></img>
                 <div id="conv">
                   <p>To:</p>
+                  {/* <Message text="Idk bro" sender="Solenraxe" user={user}></Message>
+                  <Message text="Idk bro" sender="bober" user={user}></Message> */}
                 </div>
                 <div id="send">
                   <input type="text" placeholder="Type your message here" id="message-input"></input>
                   <button>-&gt;</button>
                 </div>
-              </div>
-
-              : windowState == "help" ?
-
-              <div id="message-part">
-                <div id="help-window">
-                  <img src={MSNLogo} id="trans-logo"></img>
-                  Why the fuck do you even need this, like genuinely, what happened into your life that you're resorting to this.
-                  This is a fucking hackaton desktop app, what do you need to visit the Help page for?
-                  Go message your friends or something, or your grandma, whatever.
-                  You shouldn't be here, this is just here for no fucking reason, no one in their right mind would click on this.
-                  You want to know how to minimize the window? seriously? I legit thought you weren't being serious... 
-                  It's the same as every. single. other. app. on. your. device.
-                  Can't you see it? the small "-" on the top right of your screen? Just fucking click it. That's it.
-                  You should reconsider ever getting close to a computer ever again, your sole existence is an insult to humankind.
-                </div>
-              </div>
-
-              : windowState == "newchat" ?
-
-              <div id="message-part">
-                <img src={MSNLogo} id="trans-logo"></img>
-                <input type="text" placeholder="Enter contact email..."></input>
-              </div>
+              </div> 
 
               :
               <div id='message-part'>Not found</div>
@@ -193,22 +164,14 @@ function App() {
            }
           <div id="actions">
             <p id="wantto">I want to...</p>
-            <IconButton src={PlusSign} text="Add a Contact" func={()=>{setWindowState("newchat")}}></IconButton>
-            <IconButton src={MSNLogo} text="Send an Instant Message" func={()=>{setWindowState("home")}}></IconButton>
+            <IconButton src={PlusSign} text="Add a Contact" func={()=>{}}></IconButton>
+            <IconButton src={MSNLogo} text="Send an Instant Message" func={()=>{}}></IconButton>
             <IconButton src={MSNLogo} text="Send a Photo" func={()=>{}}></IconButton>
           </div>
         </Window>
       </main>
       <footer>
-        <img src={MSNLogo} id="trans-logo-2"></img>
-        <div id="footer-div">
-          <img src={MSNLogo2} width="90px" id="logo-2"></img><b>Messenger</b>
-        </div>
-        <div className="colors">
-          <div className="orange"></div>
-          <div className="blue"></div>
-          <div className="green"></div>
-        </div>
+        msn messenger
       </footer>
     </div>
   );
