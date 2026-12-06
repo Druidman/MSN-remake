@@ -7,7 +7,7 @@ import RedGuy from "./assets/redguy.png"
 import { invoke } from "@tauri-apps/api/core";
 import "./App.css";
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { Profile, ProfileWithStatus, useAuth, useUser, useUsers } from "./lib/db";
+import { Profile, ProfileWithStatus, useAuth, useConversation, useDms, useUser, useUsers } from "./lib/db";
 const appWindow = getCurrentWindow();
 await appWindow.setAlwaysOnTop(true);
 
@@ -78,11 +78,39 @@ function UserCategory({text, users, setWindowState}:{text:string, users: Profile
   )
 }
 
-function Message({text, sender}:{text:string, sender:string, user:string}) {
+function Message({text, sender}:{text:string, sender:string}) {
   return (
     <div className={`message`}>
       <b>{sender}:</b> {text}
     </div>
+  )
+}
+
+function MessagingWindow({currentlyChattingWithUser} : {currentlyChattingWithUser: ProfileWithStatus | null}){
+  
+  const {sendDm, conversationId} = useDms(currentlyChattingWithUser ?? undefined)
+  const {messages} = useConversation(conversationId)
+  const {profile} = useAuth()
+  const [message, setMessage] = useState('')
+  return (
+    <div id="message-part">
+      <img src={MSNLogo} id="trans-logo"></img>
+      <div id="conv">
+        <p>To: {currentlyChattingWithUser?.nickname}</p>
+        <li className="messagesList">
+          {messages?.map((message)=>{return <ul key={message.id}><Message  text={message.content} sender={message.from_id == currentlyChattingWithUser?.user_id ? currentlyChattingWithUser.nickname : profile?.nickname ?? 'unknown'}/></ul>})}
+        </li>
+        
+      </div>
+      <div id="send">
+        <input type="text" placeholder="Type your message here" id="message-input" onChange={e => setMessage(e.target.value)}></input>
+        <button onClick={async ()=> {
+          if (currentlyChattingWithUser){
+            await sendDm(currentlyChattingWithUser.user_id, message)
+          }
+        }}>-&gt;</button>
+      </div>
+    </div> 
   )
 }
 
@@ -136,22 +164,13 @@ function App() {
             windowState == "home" ?
               <div id="message-part">
                 <img src={MSNLogo} id="trans-logo"></img>
-                <UserCategory text="Online" users={profilesWithStatuses ?? []} setWindowState={setWindowState}></UserCategory>
-                <UserCategory text="Offline" users={profilesWithStatuses ?? []} setWindowState={setWindowState}></UserCategory>
+                <UserCategory text="Online" users={profilesWithStatuses?.filter((profile2)=>profile2.user_id!=profile?.user_id) ?? []} setWindowState={setWindowState}></UserCategory>
+                <UserCategory text="Offline" users={profilesWithStatuses?.filter((profile2)=>profile2.user_id!=profile?.user_id) ?? []} setWindowState={setWindowState}></UserCategory>
               </div>
 
               : windowState == "message" ?
 
-              <div id="message-part">
-                <img src={MSNLogo} id="trans-logo"></img>
-                <div id="conv">
-                  <p>To:</p>
-                </div>
-                <div id="send">
-                  <input type="text" placeholder="Type your message here" id="message-input"></input>
-                  <button>-&gt;</button>
-                </div>
-              </div>
+              <MessagingWindow currentlyChattingWithUser={currentlyChattingWithUser}/>
 
               : windowState == "help" ?
 
