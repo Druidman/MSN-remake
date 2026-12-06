@@ -2,6 +2,8 @@ import { useState } from "react";
 import MSNLogo from "./assets/logo.png"
 import PlusSign from "./assets/plus.png"
 import MSNLogo2 from "./assets/logo2.png"
+import BlueGuy from "./assets/blueguy.png"
+import RedGuy from "./assets/redguy.png"
 import { invoke } from "@tauri-apps/api/core";
 import "./App.css";
 import { getCurrentWindow } from '@tauri-apps/api/window';
@@ -56,7 +58,7 @@ function IconButton({src, text, func}:{src:string, text:string, func:()=>void}) 
 function UserButton({user, setWindowState}:{user: ProfileWithStatus, setWindowState:React.Dispatch<React.SetStateAction<string>>}) {
   return (
     <div className="user-div">
-      <img src={MSNLogo} width="12px" height="12px"></img>
+      <img src={user.status=="online" ? BlueGuy : RedGuy} width="12px" height="12px"></img>
       <button onClick={()=>{setWindowState("message")}}>{user.nickname} ({user.status})</button>
     </div>
   )
@@ -106,7 +108,7 @@ function App() {
         <DropDown text="File" options={[{"text":"Open", "function":()=>{}}]} underlined={true}></DropDown>
         <DropDown text="Actions" options={[{"text":"Open", "function":()=>{}}]} underlined={true}></DropDown>
         <DropDown text="Tools" options={[{"text":"Open", "function":()=>{}}]} underlined={true}></DropDown>
-        <DropDown text="Help" options={[{"text":"Open", "function":()=>{}}]} underlined={true}></DropDown>
+        <DropDown text="Help" options={[{"text":"Minimize", "function":()=>{setWindowState("help")}}]} underlined={true}></DropDown>
         <DropDown text="Account" options={
           isAuthenticated ?
           [{"text":`${profile?.nickname}`, "function":()=>{}}, {"text":`Log out`, "function":()=>{signOut()}}]
@@ -148,6 +150,29 @@ function App() {
                   <input type="text" placeholder="Type your message here" id="message-input"></input>
                   <button>-&gt;</button>
                 </div>
+              </div>
+
+              : windowState == "help" ?
+
+              <div id="message-part">
+                <div id="help-window">
+                  <img src={MSNLogo} id="trans-logo"></img>
+                  Why the fuck do you even need this, like genuinely, what happened into your life that you're resorting to this.
+                  This is a fucking hackaton desktop app, what do you need to visit the Help page for?
+                  Go message your friends or something, or your grandma, whatever.
+                  You shouldn't be here, this is just here for no fucking reason, no one in their right mind would click on this.
+                  You want to know how to minimize the window? seriously? I legit thought you weren't being serious... 
+                  It's the same as every. single. other. app. on. your. device.
+                  Can't you see it? the small "-" on the top right of your screen? Just fucking click it. That's it.
+                  You should reconsider ever getting close to a computer ever again, your sole existence is an insult to humankind.
+                </div>
+              </div>
+
+              : windowState == "newchat" ?
+
+              <div id="message-part">
+                <img src={MSNLogo} id="trans-logo"></img>
+                <input type="text" placeholder="Enter contact email..."></input>
               </div>
 
               :
