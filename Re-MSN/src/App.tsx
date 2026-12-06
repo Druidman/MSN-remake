@@ -89,6 +89,7 @@ function Message({text, sender}:{text:string, sender:string}) {
 function MessagingWindow({currentlyChattingWithUser} : {currentlyChattingWithUser: ProfileWithStatus | null}){
   
   const {sendDm, conversationId} = useDms(currentlyChattingWithUser ?? undefined)
+  console.log(conversationId)
   const {messages} = useConversation(conversationId)
   const {profile} = useAuth()
   const [message, setMessage] = useState('')

@@ -211,7 +211,7 @@ export function useDms(dmWithUserProfile?: Profile) {
   } = useQuery({
     queryKey: ['dms', user?.id, dmWithUserProfile?.user_id],
     queryFn: async ()=>{
-      const {data, error} = await supabase.rpc("get_dm_conversation_id", {with_user_id: dmWithUserProfile?.user_id})
+      const {data, error} = await supabase.rpc("get_dm_conversation_id", {p_user_id: dmWithUserProfile?.user_id})
 
       if (error) throw error
       
@@ -279,19 +279,19 @@ export function useConversation(conversation_id?: string) {
       console.log(data)
       const messagesSet = new Set(data)
 
-      realtimeMessages.forEach((message)=>{
-        if (!messagesSet.has(message)){
+      // realtimeMessages.forEach((message)=>{
+      //   if (!messagesSet.has(message)){
           
-          data.push(message)
-          // we can do that because we know that realtime cannot have duplicates
-        }
-      })
+      //     data.push(message)
+      //     // we can do that because we know that realtime cannot have duplicates
+      //   }
+      // })
       // after adding could have missed ones we wipe
       setRealtimeMessages([])
       console.log(data)
       return data as Message[]
     },
-    staleTime: 2_000
+    staleTime: 15_000
   })
 
   const {subscribeToMessages} = useRealtime()
