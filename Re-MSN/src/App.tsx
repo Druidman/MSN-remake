@@ -33,7 +33,7 @@ function Option({option} : {option: Option}) {
 function DropDown({text, options, underlined} : {text: string, options: Option[], underlined:boolean}) {
   const [toggled, setToggled] = useState(false);
   return (
-    <div>
+    <div className="dropdownWrapper">
       <button className="dropDownToggle" onClick={()=>{setToggled(!toggled)}}>
         {underlined ? <div className="underlined">{text.slice(0, 1)}</div>:<div>{text.slice(0, 1)}</div>}{text.slice(1, text.length)}
       </button>
@@ -92,13 +92,14 @@ function MessagingWindow({currentlyChattingWithUser} : {currentlyChattingWithUse
   const {messages} = useConversation(conversationId)
   const {profile} = useAuth()
   const [message, setMessage] = useState('')
+
   return (
     <div id="message-part">
       <img src={MSNLogo} id="trans-logo"></img>
       <div id="conv">
         <p>To: {currentlyChattingWithUser?.nickname}</p>
         <ul className="messagesList">
-          {messages?.slice(0).reverse().map((message)=>{return <li key={message.id}><Message  text={message.content} sender={message.from_id == currentlyChattingWithUser?.user_id ? currentlyChattingWithUser.nickname : profile?.nickname ?? 'unknown'}/></li>})}
+          {messages?.reverse().map((message)=>{return <li key={message.id}><Message  text={message.content} sender={message.from_id == currentlyChattingWithUser?.user_id ? currentlyChattingWithUser.nickname : profile?.nickname ?? 'unknown'}/></li>})}
         </ul>
         
       </div>

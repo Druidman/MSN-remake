@@ -290,7 +290,8 @@ export function useConversation(conversation_id?: string) {
       setRealtimeMessages([])
       console.log(data)
       return data as Message[]
-    }
+    },
+    staleTime: 2_000
   })
 
   const {subscribeToMessages} = useRealtime()

@@ -214,11 +214,18 @@ footer {
   display: flex;
   flex-direction: row;
   z-index: 1000;
+  /* position: relative; */
+}
+
+.dropdownWrapper {
+  position: relative;
+
 }
 
 .dropDown {
   position: absolute;
-  top: 45px;
+  top: 100%;
+
   border: 1px solid black;
   border-radius: 5px;
   display: flex;
