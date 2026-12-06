@@ -97,9 +97,9 @@ function MessagingWindow({currentlyChattingWithUser} : {currentlyChattingWithUse
       <img src={MSNLogo} id="trans-logo"></img>
       <div id="conv">
         <p>To: {currentlyChattingWithUser?.nickname}</p>
-        <li className="messagesList">
-          {messages?.slice(0).reverse().map((message)=>{return <ul key={message.id}><Message  text={message.content} sender={message.from_id == currentlyChattingWithUser?.user_id ? currentlyChattingWithUser.nickname : profile?.nickname ?? 'unknown'}/></ul>})}
-        </li>
+        <ul className="messagesList">
+          {messages?.slice(0).reverse().map((message)=>{return <li key={message.id}><Message  text={message.content} sender={message.from_id == currentlyChattingWithUser?.user_id ? currentlyChattingWithUser.nickname : profile?.nickname ?? 'unknown'}/></li>})}
+        </ul>
         
       </div>
       <div id="send">
@@ -137,7 +137,7 @@ function App() {
       </header>
       <div id="top-dropdowns">
         <DropDown text="File" options={[{"text":"Open", "function":()=>{}}]} underlined={true}></DropDown>
-        <DropDown text="Actions" options={[{"text":"Open", "function":()=>{}}]} underlined={true}></DropDown>
+        <DropDown text="Actions" options={[{"text":"Menu", "function":()=>{setWindowState("home")}}]} underlined={true}></DropDown>
         <DropDown text="Tools" options={[{"text":"Open", "function":()=>{}}]} underlined={true}></DropDown>
         <DropDown text="Help" options={[{"text":"Minimize", "function":()=>{setWindowState("help")}}]} underlined={true}></DropDown>
         <DropDown text="Account" options={
