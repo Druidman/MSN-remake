@@ -212,6 +212,25 @@ footer {
   font-size: 10px;
 }
 
+#side-bar {
+  position: absolute;
+  top: 125px;
+  left: 190px;
+  z-index: 2;
+  background-color: rgb(218, 220, 232);
+  opacity: 0.8;
+  width: 75px;
+  height: 180px;
+  border-radius: 7px;
+}
+#side-bar-list {
+  list-style-type: none;
+  padding: 4px 3px;
+  margin: 0;
+  font-size: 8px;
+  overflow: scroll;
+}
+
 .window {
   border-radius: 7px;
 }
@@ -292,6 +311,18 @@ footer {
 .user-div button {
   border: none;
   background: none;
+}
+
+.user-man {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+.user-man button {
+  padding: 0;
+  width: 10px;
+  height: 10px;
+  font-size: 7px;
 }
 
 .message {
