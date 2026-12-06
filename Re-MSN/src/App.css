@@ -68,6 +68,14 @@ img {
   text-decoration: underline;
 }
 
+#refresh-button {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  background: none;
+  border: none;
+}
+
 main {
   height: 402px;
   background-color: rgb(4, 73, 177);
@@ -77,6 +85,9 @@ main {
 #main-window {
   background-color: #FFFFFF;
   height: 100%;
+}
+#main-window * {
+  z-index: 0;
 }
 
 ul {
@@ -119,6 +130,7 @@ footer {
   left: 100px;
   top: 190px;
   z-index: 0;
+  pointer-events: none;
 }
 
 #trans-logo-2 {
@@ -129,6 +141,7 @@ footer {
   left: 20px;
   top: 465px;
   z-index: 0;
+  pointer-events: none;
 }
 
 #logo-2 {
@@ -196,6 +209,30 @@ footer {
   padding-left: 5px;
 }
 
+#help-window {
+  margin: 0 7px;
+  font-size: 10px;
+}
+
+#side-bar {
+  position: absolute;
+  top: 125px;
+  left: 190px;
+  z-index: 2;
+  background-color: rgb(218, 220, 232);
+  opacity: 0.8;
+  width: 75px;
+  height: 180px;
+  border-radius: 7px;
+}
+#side-bar-list {
+  list-style-type: none;
+  padding: 4px 3px;
+  margin: 0;
+  font-size: 8px;
+  overflow: scroll;
+}
+
 .window {
   border-radius: 7px;
 }
@@ -205,16 +242,29 @@ footer {
   background: none;
   display: flex;
   flex-direction: row;
+  z-index: 1000;
+}
+.dropDownToggle:hover {
+  color: #4d5353;
+}
+
+.dropdownWrapper {
+  position: relative;
 }
 
 .dropDown {
   position: absolute;
-  transform: translate(0, 80%);
+  top: 100%;
+
   border: 1px solid black;
   border-radius: 5px;
+  display: flex;
+  z-index: 1000;
+  flex-direction: column;
   background-color: rgb(192, 192, 192);
 }
 .dropDown * {
+  z-index: 1000;
   border: none;
   background: none;
 }
@@ -265,6 +315,18 @@ footer {
   background: none;
 }
 
+.user-man {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+.user-man button {
+  padding: 0;
+  width: 10px;
+  height: 10px;
+  font-size: 7px;
+}
+
 .message {
   padding: 0 5px;
   width: 80%;
@@ -282,16 +344,31 @@ footer {
 }
 .orange {
   height: 100%;
-  width: 14%;
+  width: 15%;
   background-color: rgb(252, 75, 41);
 }
 .blue {
   height: 100%;
-  width: 14%;
+  width: 15%;
   background-color: rgb(27, 96, 155);
 }
 .green {
   height: 100%;
-  width: 14%;
+  width: 15%;
   background-color: rgb(53, 148, 92);
 }
+
+.messagesList {
+  display: flex;
+  flex-direction: column-reverse;
+  overflow: scroll;
+  list-style-type: none;
+  margin: 0;
+  padding: 0;
+}
+
+.messagesList * {
+  padding: 0 2px;
+  margin: 0 2px;
+}
+
