@@ -1,11 +1,21 @@
 import { useState } from "react";
 import MSNLogo from "./assets/logo.png"
 import PlusSign from "./assets/plus.png"
+import MSNLogo2 from "./assets/logo2.png"
 import { invoke } from "@tauri-apps/api/core";
 import "./App.css";
 import { getCurrentWindow } from '@tauri-apps/api/window';
 const appWindow = getCurrentWindow();
 await appWindow.setAlwaysOnTop(true);
+
+function useCurrentOther() {
+  const [other, setOther] = useState("N/A");
+  
+  return {
+    other, 
+    setOther
+  }
+}
 
 function Window({id, children}:{id:string, children:React.ReactNode}) {
   return (
@@ -54,6 +64,7 @@ function IconButton({src, text, func}:{src:string, text:string, func:()=>void}) 
 interface User {
   name:string,
   status:string,
+  uid:string,
 }
 function UserButton({user, setWindowState}:{user:User, setWindowState:React.Dispatch<React.SetStateAction<string>>}) {
   return (
@@ -71,7 +82,7 @@ function UserCategory({text, users, setWindowState}:{text:string, users:User[], 
       {showing ? 
         <div className="category-list-div">
           <ul className="category-list">
-            {users.map((user)=>{return <li key={user.name}><UserButton user={user} setWindowState={setWindowState}></UserButton></li>})}
+            {users.map((user)=>{return <li key={user.uid}><UserButton user={user} setWindowState={setWindowState}></UserButton></li>})}
           </ul>
         </div>:<></>}
     </div>
@@ -94,7 +105,7 @@ function App() {
   return (
     <div id="container">
       <header data-tauri-drag-region className="tilebar">
-        <div><img src={MSNLogo} width="10px" height="10px"></img>MSN Messenger</div>
+        <div><img src={MSNLogo} width="12px" height="12px"></img>&nbsp; MSN Messenger</div>
         <div>
           <button className="top-button" id="titlebar-minimize" onClick={() => appWindow.minimize()}>-</button>
           <button className="top-button" id="titlebar-close" onClick={() => appWindow.close()}>X</button>
@@ -112,14 +123,20 @@ function App() {
           <div id="status-pres">
             <img src={MSNLogo} width="30px" height="30px"></img>
             <div id="status-div">
-              My Status
+              &nbsp;&nbsp; My Status: <br />
+              &nbsp;&nbsp; <b>{user}</b> (Online)
+              <div className="colors">
+                <div className="orange"></div>
+                <div className="blue"></div>
+                <div className="green"></div>
+              </div>
             </div>
           </div>
           {windowState == "home" ? 
             <div id="message-part">
               <img src={MSNLogo} id="trans-logo"></img>
-              <UserCategory text="Online" users={[{"name":"solen", "status":"online"}]} setWindowState={setWindowState}></UserCategory>
-              <UserCategory text="Offline" users={[{"name":"bober", "status":"offline"}]} setWindowState={setWindowState}></UserCategory>
+              <UserCategory text="Online" users={[{"name":"solen", "status":"online", "uid":"000"}]} setWindowState={setWindowState}></UserCategory>
+              <UserCategory text="Offline" users={[{"name":"bober", "status":"offline", "uid":"001"}]} setWindowState={setWindowState}></UserCategory>
             </div>:windowState == "message" ?
             <div id="message-part">
               <img src={MSNLogo} id="trans-logo"></img>
@@ -142,20 +159,31 @@ function App() {
                 <button onClick={()=>{}}>Log in</button>
                 <button>Sign up</button>
               </div>
+            </div>:windowState == "newchat" ?
+            <div id="message-part">
+              <img src={MSNLogo} id="trans-logo"></img>
             </div>:
-            <div>
+            <div id="message-part">
               <img src={MSNLogo} id="trans-logo"></img>
             </div>}
           <div id="actions">
             <p id="wantto">I want to...</p>
-            <IconButton src={PlusSign} text="Add a Contact" func={()=>{}}></IconButton>
-            <IconButton src={MSNLogo} text="Send an Instant Message" func={()=>{}}></IconButton>
+            <IconButton src={PlusSign} text="Add a Contact" func={()=>{setWindowState("newchat")}}></IconButton>
+            <IconButton src={MSNLogo} text="Send an Instant Message" func={()=>{setWindowState("home")}}></IconButton>
             <IconButton src={MSNLogo} text="Send a Photo" func={()=>{}}></IconButton>
           </div>
         </Window>
       </main>
       <footer>
-        msn messenger
+        <img src={MSNLogo} id="trans-logo-2"></img>
+        <div id="footer-div">
+          <img src={MSNLogo2} width="90px" id="logo-2"></img><b>Messenger</b>
+        </div>
+        <div className="colors">
+          <div className="orange"></div>
+          <div className="blue"></div>
+          <div className="green"></div>
+        </div>
       </footer>
     </div>
   );
