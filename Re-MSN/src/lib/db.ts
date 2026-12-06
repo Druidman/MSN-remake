@@ -519,5 +519,35 @@ export function useGroup(group_id?: string) {
 }
 
 
+export function useGroups() {
+  const queryClient = useQueryClient()
+
+  const {
+    data,
+    isFetching,
+    error
+  } = useQuery({
+    queryKey: ['groups'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('conversations')
+        .select('id, owner_id, type, name')
+        .eq('type', 'GC')
+      if (error) throw error
+
+      data.forEach((conversation: Conversation) => {
+        queryClient.setQueryData(['conversations', conversation.id], conversation)
+      })
+
+      return data as Conversation[]
+    }
+  })
+  return {
+    isFetching,
+    error,
+    groups: data
+  }
+
+}
 
 
