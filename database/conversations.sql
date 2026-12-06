@@ -3,6 +3,7 @@ create table conversations (
     owner_id uuid default null,
 
     type varchar(20) not null default 'DM',
+    name varchar 100,
 
     constraint certain_type check (
         type = 'DM' OR type = 'GC'
@@ -10,7 +11,12 @@ create table conversations (
     constraint required_owner_for_gc check(
         (type='GC' and owner_id is not null) or
         (type='DM' and owner_id is null) 
+    ),
+    constraint required_group_name check(
+        (type='GC' and name is not null) or
+        (type='DM' and name is null) 
     )
+
     -- direct msg
     -- group chat
 );
