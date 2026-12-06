@@ -302,3 +302,10 @@ footer {
   width: 14%;
   background-color: rgb(53, 148, 92);
 }
+
+.messagesList {
+  display: flex;
+  flex-direction: column;
+  overflow: scroll;
+  gap: 1px;
+}

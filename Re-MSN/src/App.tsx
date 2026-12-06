@@ -55,15 +55,15 @@ function IconButton({src, text, func}:{src:string, text:string, func:()=>void}) 
   )
 }
 
-function UserButton({user, setWindowState}:{user: ProfileWithStatus, setWindowState:React.Dispatch<React.SetStateAction<string>>}) {
+function UserButton({user, setWindowState, setCurrentlyChattingWithUser}:{user: ProfileWithStatus, setWindowState:React.Dispatch<React.SetStateAction<string>>, setCurrentlyChattingWithUser:React.Dispatch<React.SetStateAction<ProfileWithStatus | null>>}) {
   return (
     <div className="user-div">
       <img src={user.status=="online" ? BlueGuy : RedGuy} width="12px" height="12px"></img>
-      <button onClick={()=>{setWindowState("message")}}>{user.nickname} ({user.status})</button>
+      <button onClick={()=>{setCurrentlyChattingWithUser(user); setWindowState("message")}}>{user.nickname} ({user.status})</button>
     </div>
   )
 }
-function UserCategory({text, users, setWindowState}:{text:string, users: ProfileWithStatus[], setWindowState:React.Dispatch<React.SetStateAction<string>>}) {
+function UserCategory({text, users, setWindowState, setCurrentlyChattingWithUser}:{text:string, users: ProfileWithStatus[], setWindowState:React.Dispatch<React.SetStateAction<string>>, setCurrentlyChattingWithUser:React.Dispatch<React.SetStateAction<ProfileWithStatus | null>>}) {
   const [showing, setShowing] = useState(true);
   return (
     <div>
@@ -71,7 +71,7 @@ function UserCategory({text, users, setWindowState}:{text:string, users: Profile
       {showing ? 
         <div className="category-list-div">
           <ul className="category-list">
-            {users?.map((user)=>{if (user.status == text.toLowerCase()) {return <li key={user.nickname}><UserButton user={user} setWindowState={setWindowState}></UserButton></li>}})}
+            {users?.map((user)=>{if (user.status == text.toLowerCase()) {return <li key={user.nickname}><UserButton user={user} setWindowState={setWindowState} setCurrentlyChattingWithUser={setCurrentlyChattingWithUser}></UserButton></li>}})}
           </ul>
         </div>:<></>}
     </div>
@@ -116,6 +116,7 @@ function MessagingWindow({currentlyChattingWithUser} : {currentlyChattingWithUse
 
 function App() {
   const [windowState, setWindowState] = useState("home");
+  const [currentlyChattingWithUser, setCurrentlyChattingWithUser] = useState<ProfileWithStatus | null>(null);
   const {signUp, signIn, signOut, isAuthenticated, errorSigningIn, errorSigningOut, errorSigningUp, profile} = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -164,8 +165,8 @@ function App() {
             windowState == "home" ?
               <div id="message-part">
                 <img src={MSNLogo} id="trans-logo"></img>
-                <UserCategory text="Online" users={profilesWithStatuses?.filter((profile2)=>profile2.user_id!=profile?.user_id) ?? []} setWindowState={setWindowState}></UserCategory>
-                <UserCategory text="Offline" users={profilesWithStatuses?.filter((profile2)=>profile2.user_id!=profile?.user_id) ?? []} setWindowState={setWindowState}></UserCategory>
+                <UserCategory text="Online" users={profilesWithStatuses?.filter((profile2)=>profile2.user_id!=profile?.user_id) ?? []} setCurrentlyChattingWithUser={setCurrentlyChattingWithUser} setWindowState={setWindowState}></UserCategory>
+                <UserCategory text="Offline" users={profilesWithStatuses?.filter((profile2)=>profile2.user_id!=profile?.user_id) ?? []} setCurrentlyChattingWithUser={setCurrentlyChattingWithUser} setWindowState={setWindowState}></UserCategory>
               </div>
 
               : windowState == "message" ?
