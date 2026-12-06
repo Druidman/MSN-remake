@@ -146,7 +146,7 @@ export function useUser(user_id?: string) {
       await refetch()
     }
 
-  })sendMessage
+  })
 
   return {
     profile: user,
