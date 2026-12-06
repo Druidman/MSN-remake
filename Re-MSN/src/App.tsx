@@ -104,6 +104,8 @@ function GroupButton({group, setWindowState, setCurrentGroup}:{group:Conversatio
 }
 function GroupCategory({name, groups, setWindowState, setCurrentGroup}:{name:string, groups: Conversation[], setWindowState:React.Dispatch<React.SetStateAction<string>>, setCurrentGroup:React.Dispatch<React.SetStateAction<Conversation | null>>}) {
   const [showing, setShowing] = useState(true);
+  const [newGroupName, setNewGroupName] = useState('')
+  const {createGroup} = useGroup()
   return (
     <div>
       <button className="category-button" onClick={()=>{setShowing(!showing)}}>{name}</button>
@@ -112,6 +114,11 @@ function GroupCategory({name, groups, setWindowState, setCurrentGroup}:{name:str
           <ul className="category-list">
             {groups?.map((group)=>{return <li key={group.id}><GroupButton group={group} setWindowState={setWindowState} setCurrentGroup={setCurrentGroup}></GroupButton></li>})}
           </ul>
+          <div>
+             <button onClick={async ()=>{console.log('making'); if (!newGroupName.trim()) return; await createGroup([], newGroupName.trim()); setNewGroupName('')}}>+</button>
+            <input type="text" placeholder="Name of your group..." id="group-input" value={newGroupName} onChange={(e: any) => setNewGroupName(e.target.value)}></input>
+          </div>
+          
         </div>:<></>}
     </div>
   )
@@ -193,11 +200,13 @@ function NewChatWindow({setCurrentlyChattingWithUser, setWindowState}:{setCurren
 
 function UserManager({user, group}:{user: ProfileWithStatus, group:Conversation | null}) {
   const {addMember, removeMember} = useGroup(group?.id)
+  const {profile: myProfile} = useAuth()
+  const isOwner = myProfile?.user_id == group?.owner_id
   return (
     <div className="user-man">
       <img src={user.status=="online" ? BlueGuy : RedGuy} width="8px" height="8px"></img> {user.nickname}
-      <button onClick={()=>{addMember(user.user_id)}}>+</button>
-      <button onClick={()=>{removeMember(user.user_id)}}>x</button>
+      {isOwner ? <button onClick={()=>{addMember(user.user_id)}}>+</button> : null }
+      {isOwner ? <button onClick={()=>{removeMember(user.user_id)}}>x</button> : null }
     </div>
   )
 }
@@ -266,7 +275,7 @@ function App() {
   const {changeNickname} = useUser(profile?.user_id)
   const [nickname, setNickname] = useState(profile?.nickname)
   const {profilesWithStatuses} = useUsers()
-  //const {conv, setConv} = useConv();
+  
 
   return (
     <div id="container">

@@ -60,7 +60,7 @@ end;
 $$;
 
 
-create or replace function create_gc_conversation() returns uuid
+create or replace function create_gc_conversation(p_group_name text) returns uuid
 language plpgsql
 security definer
 set search_path = public
@@ -70,7 +70,7 @@ v_conversation_id uuid;
 BEGIN
 -- make new gc
 -- if auth.uid() is null it will fail due to constrain
-INSERT INTO public.conversations(type, owner_id) VALUES('GC', auth.uid()) returning id into v_conversation_id;
+INSERT INTO public.conversations(type, owner_id, name) VALUES('GC', auth.uid(), p_group_name) returning id into v_conversation_id;
 
 -- now add owner as a members
 INSERT INTO public.conversation_members(conversation_id, user_id) VALUES(v_conversation_id, auth.uid());

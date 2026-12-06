@@ -486,8 +486,10 @@ export function useRealtime() {
 
 // group id is the same as the conversation id xD
 export function useGroup(group_id?: string) {
-  const createGroup = async (memberIds: string[]) => {
-    const { data: conversationId, error } = await supabase.rpc('create_gc_conversation')
+  const queryClient = useQueryClient()
+
+  const createGroup = async (memberIds: string[], name: string) => {
+    const { data: conversationId, error } = await supabase.rpc('create_gc_conversation', {p_group_name: name})
 
     if (error) throw error
 
@@ -497,6 +499,8 @@ export function useGroup(group_id?: string) {
         .insert(memberIds.map((user_id) => ({ conversation_id: conversationId, user_id })))
       if (mErr) throw mErr
     }
+    await queryClient.refetchQueries({queryKey: ['groups']})
+    
     return conversationId as string
   }
   const addMember = async (userId: string) => {
