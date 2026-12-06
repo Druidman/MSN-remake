@@ -1,0 +1,390 @@
+
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { supabase } from './supabase'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { use } from 'react'
+
+export type Profile = {
+  user_id: string
+  nickname: string
+  description: string | null
+}
+
+export type Conversation = {
+  id: string
+  owner_id: string | null
+  type: 'DM' | 'GC'
+}
+
+export type Message = {
+  id: string
+  conversation_id: string
+  from_id: string
+  content: string
+  created_at: string
+}
+
+export type Member = {
+  conversation_id: string
+  user_id: string
+  created_at: string
+}
+
+export async function useAuth(){
+
+  const {
+    data,
+    isFetching,
+    error
+  } = useQuery({
+    queryKey: ['user'],
+    queryFn: async () => {
+      return (await supabase.auth.getUser())?.data.user ?? undefined
+    },
+    staleTime: 60_000
+
+  })
+  return {
+    user: data,
+    isFetching: isFetching,
+    error: error,
+    isAuthenticated: !!data
+  }
+}
+
+export async function useUser(user_id?: string){
+  const {
+    data: user,
+    error,
+    isFetching
+
+  } = useQuery({
+    queryKey: ['users', user_id!],
+    queryFn: async () => {
+      const {data, error} = await supabase
+        .from('profile')
+        .select("*")
+        .eq('user_id', user_id)
+        .maybeSingle()
+      
+      if (error) throw error
+
+      return data as Profile
+    },
+    enabled: !!user_id
+  })
+
+  return {
+    user,
+    isFetching,
+    error
+  }
+}
+
+export async function useUsers(){
+  const queryClient = useQueryClient()
+  const {
+    data: users,
+    error,
+    isFetching
+
+  } = useQuery({
+    queryKey: ['users'],
+    queryFn: async () => {
+      const {data, error} = await supabase
+        .from('profile')
+        .select("*")
+      
+      if (error) throw error
+
+      data.forEach((profile: Profile)=>{
+        queryClient.setQueryData(['users', profile.user_id], profile)
+      })
+
+      return data as Profile[]
+    }
+  })
+  return {
+    users,
+    isFetching,
+    error
+  }
+}
+
+export async function useDms(){
+  const sendDm = async (
+    supabase: SupabaseClient,
+    toId: string,
+    content: string,
+  ) => {
+    const { error } = await supabase.rpc('send_dm', { content, to_id: toId })
+    if (error) throw error
+  }
+
+  return {
+    sendDm
+  }
+}
+
+
+export async function useConversation(conversation_id?: string){
+
+  const {
+    data: conversation,
+    isFetching,
+    error
+  } = useQuery({
+    queryKey: ['conversations', conversation_id],
+    queryFn: async ()=>{
+      const { data, error } = await supabase
+        .from('conversations')
+        .select('id, owner_id, type')
+        .eq('id', conversation_id)
+        .maybeSingle()
+      if (error) throw error
+
+   
+
+      return data as Conversation ?? undefined
+    },
+    enabled: !!conversation_id
+  })
+
+  const {
+    data: messages,
+    isFetching: isFetchingMessages,
+    error: messagesError
+  } = useQuery({
+    queryKey: ['conversations', conversation_id, 'messages'],
+    enabled: !!conversation_id,
+    queryFn: async ()=>{
+      const { data, error } = await supabase
+        .from('messages')
+        .select('id, conversation_id, from_id, content, created_at')
+        .eq('conversation_id', conversation_id)
+        .order('created_at')
+
+      if (error) throw error
+      return data as Message[]
+    }
+  })
+
+  return {
+    isFetching,
+    error,
+    conversation,
+    messages,
+    isFetchingMessages,
+    messagesError
+  }
+
+}
+
+
+export async function useConversations(){
+  const queryClient = useQueryClient()
+
+  const {
+    data,
+    isFetching,
+    error
+  } = useQuery({
+    queryKey: ['conversations'],
+    queryFn: async ()=>{
+      const { data, error } = await supabase
+        .from('conversations')
+        .select('id, owner_id, type')
+      if (error) throw error
+
+      data.forEach((conversation: Conversation)=>{
+        queryClient.setQueryData(['conversations', conversation.id], conversation)
+      })
+
+      return data as Conversation[]
+    }
+  })
+  return {
+    isFetching,
+    error,
+    conversations: data
+  }
+
+}
+
+const ONLINE_TOPIC = 'online-users'
+
+let onlineRemoval: Promise<unknown> = Promise.resolve()
+
+export async function useRealtime(){
+  const subscribeToMessages = async (
+    supabase: SupabaseClient,
+    onInsert: (message: Message) => void,
+    onStatus?: (status: string, err?: Error) => void,
+  ) => {
+    let channel: ReturnType<SupabaseClient['channel']> | null = null
+    let cancelled = false
+
+    ;(async () => {
+      
+      const { data } = await supabase.auth.getSession()
+      await supabase.realtime.setAuth(data.session?.access_token ?? null)
+      if (cancelled) return
+
+      // Unique topic: reusing a name can return a channel that's still being removed.
+      channel = supabase
+        .channel(`messages-feed-${crypto.randomUUID()}`)
+        .on(
+          'postgres_changes',
+          { event: 'INSERT', schema: 'public', table: 'messages' },
+          (payload) => onInsert(payload.new as Message),
+        )
+        .subscribe((status, err) => onStatus?.(status, err))
+    })()
+
+    return () => {
+      cancelled = true
+      if (channel) supabase.removeChannel(channel)
+    }
+  }
+
+  const subscribeToMembers = (
+    supabase: SupabaseClient,
+    onChange: (event: 'INSERT' | 'DELETE', member: Pick<Member, 'conversation_id' | 'user_id'>) => void,
+    onStatus?: (status: string, err?: Error) => void,
+  )=> {
+    let channel: ReturnType<SupabaseClient['channel']> | null = null
+    let cancelled = false;
+
+    (async () => {
+      const { data } = await supabase.auth.getSession()
+      await supabase.realtime.setAuth(data.session?.access_token ?? null)
+      if (cancelled) return
+
+      channel = supabase
+        .channel(`members-feed-${crypto.randomUUID()}`)
+        .on(
+          'postgres_changes',
+          { event: 'INSERT', schema: 'public', table: 'conversation_members' },
+          (payload) => onChange('INSERT', payload.new as Member),
+        )
+        .on(
+          'postgres_changes',
+          { event: 'DELETE', schema: 'public', table: 'conversation_members' },
+          (payload) => onChange('DELETE', payload.old as Member),
+        )
+        .subscribe((status, err) => onStatus?.(status, err))
+    })()
+
+    return () => {
+      cancelled = true
+      if (channel) supabase.removeChannel(channel)
+    }
+  }
+
+  const subscribeToOnlineUsers = (
+    supabase: SupabaseClient,
+    myUserId: string,
+    onChange: (onlineUserIds: string[]) => void,
+  ) => {
+    let channel: ReturnType<SupabaseClient['channel']> | null = null
+    let cancelled = false
+
+    ;(async () => {
+      await onlineRemoval
+      if (cancelled) return
+      const ch = supabase.channel(ONLINE_TOPIC, {
+        config: { presence: { key: myUserId } },
+      })
+      channel = ch
+      ch.on('presence', { event: 'sync' }, () => {
+        // presence keys are user ids (several tabs of one user share a key)
+        onChange(Object.keys(ch.presenceState()))
+      }).subscribe(async (status) => {
+        if (status === 'SUBSCRIBED') {
+          await ch.track({ online_at: new Date().toISOString() })
+        }
+      })
+    })()
+
+    return () => {
+      cancelled = true
+      if (channel) onlineRemoval = supabase.removeChannel(channel)
+    }
+  }
+
+
+  return {
+    subscribeToMembers,
+    subscribeToMessages,
+    subscribeToOnlineUsers
+  }
+}
+
+
+
+
+
+
+// group id is the same as the conversation id xD
+export async function useGroup(group_id?: string){
+  const createGroup = async (memberIds: string[])=>{
+    const { data: conversationId, error } = await supabase.rpc('create_gc_conversation')
+    
+    if (error) throw error
+
+    if (memberIds.length > 0) {
+      const { error: mErr } = await supabase
+        .from('conversation_members')
+        .insert(memberIds.map((user_id) => ({ conversation_id: conversationId, user_id })))
+      if (mErr) throw mErr
+    }
+    return conversationId as string
+  }
+  const addMember = async (userId: string)=>{
+    const { error } = await supabase
+      .from('conversation_members')
+      .insert({ conversation_id: group_id, user_id: userId })
+    if (error) throw error
+  }
+  const removeMember = async (userId: string)=>{
+    const { error } = await supabase
+      .from('conversation_members')
+      .delete()
+      .eq('conversation_id', group_id)
+      .eq('user_id', userId)
+    if (error) throw error
+  }
+
+  const deleteGroup = async ()=>{
+    const { error } = await supabase.from('conversations').delete().eq('id', group_id)
+    if (error) throw error
+  }
+
+  const listMembers = async ()=>{
+    const { data, error } = await supabase
+      .from('conversation_members')
+      .select('conversation_id, user_id, created_at')
+      .eq('conversation_id', group_id)
+    if (error) throw error
+    return data
+  }
+
+  const sendMessage = async (content: string) => {
+    const { error } = await supabase
+      .from('messages')
+      .insert({ conversation_id: group_id, content })
+    if (error) throw error
+  }
+  
+  return {
+    sendMessage,
+    listMembers,
+    createGroup,
+    addMember,
+    removeMember,
+    deleteGroup
+  }
+}
+
+
+
