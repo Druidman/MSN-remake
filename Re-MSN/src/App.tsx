@@ -1,4 +1,4 @@
-import { InputEvent, useState } from "react";
+import { InputEvent, useEffect, useState } from "react";
 import MSNLogo from "./assets/logo.png"
 import PlusSign from "./assets/plus.png"
 import MSNLogo2 from "./assets/logo2.png"
@@ -140,6 +140,27 @@ function MessagingWindow({currentlyChattingWithUser} : {currentlyChattingWithUse
   )
 }
 
+
+function NewChatWindow({setCurrentlyChattingWithUser, setWindowState}:{setCurrentlyChattingWithUser: React.Dispatch<React.SetStateAction<ProfileWithStatus | null>>, setWindowState: React.Dispatch<React.SetStateAction<string>>}){
+  const [nickname, setNickname] = useState('')
+  const {profilesWithStatuses} = useUsers()
+  const {user} = useAuth()
+
+  return <div id="message-part">
+    <img src={MSNLogo} id="trans-logo"></img>
+    <input type="text" placeholder="Nickname..." value={nickname} onChange={(e)=>{
+      setNickname(e.target.value)
+    }}></input>
+    <div>
+      {profilesWithStatuses?.filter((profile)=>profile.user_id!=user?.id)?.slice(0).sort((x, y) => Number(y.nickname.toLowerCase().endsWith(nickname.toLowerCase())) - Number(x.nickname.toLowerCase().endsWith(nickname.toLowerCase()))).map((user)=>{
+        return <UserButton user={user} setWindowState={setWindowState} setCurrentlyChattingWithUser={setCurrentlyChattingWithUser}></UserButton>
+      })}
+    </div>
+
+
+  </div>
+}
+
 function App() {
   const queryClient = useQueryClient()
   const [windowState, setWindowState] = useState("home");
@@ -221,11 +242,9 @@ function App() {
               </div>
 
               : windowState == "newchat" ?
-
-              <div id="message-part">
-                <img src={MSNLogo} id="trans-logo"></img>
-                <input type="text" placeholder="Enter contact email..."></input>
-              </div>
+              
+              <NewChatWindow setCurrentlyChattingWithUser={setCurrentlyChattingWithUser} setWindowState={setWindowState}/>
+              
 
               : windowState == "profile-customization" ?
 
