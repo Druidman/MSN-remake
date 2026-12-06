@@ -307,5 +307,9 @@ footer {
   display: flex;
   flex-direction: column;
   overflow: scroll;
-  gap: 1px;
+}
+
+.messagesList * {
+  padding: 0 5px;
+  margin: 0 5px;
 }
