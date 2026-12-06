@@ -8,6 +8,14 @@ body {
   color: rgb(61, 61, 61);
 }
 
+body * {
+  z-index: 1;
+}
+
+.titlebar {
+  user-select: none;
+}
+
 header {
   background: #1D1D80;
   background: linear-gradient(90deg,rgba(29, 29, 128, 1) 0%, rgba(19, 19, 129, 1) 0%, rgba(85, 154, 200, 1) 100%);
@@ -56,7 +64,7 @@ img {
 }
 
 main {
-  height: 360px;
+  height: 382px;
   background-color: rgb(4, 73, 177);
   padding: 4px;
 }
@@ -80,7 +88,7 @@ footer {
 }
 
 #message-part {
-  height: 210px;
+  height: 232px;
 }
 
 #trans-logo {
@@ -89,7 +97,8 @@ footer {
   width: 150px;
   height: 150px;
   left: 110px;
-  top: 120px;
+  top: 160px;
+  z-index: 0;
 }
 
 #actions {
@@ -113,16 +122,40 @@ footer {
 }
 
 #conv {
+  margin: 0 5px;
+  border-top-left-radius: 7px;
+  border-top-right-radius: 7px;
+  border: 2px solid rgb(171, 175, 180);
+  border-bottom: none;
   display: flex;
   flex-direction: column;
-  height: 175px;
+  height: 192px;
+}
+#conv p {
+  margin: 0;
+  font-size: 13px;
+  background-color: rgb(238, 240, 253);
+  border-bottom: 2px solid rgb(171, 175, 180);
+  border-top-right-radius: 7px;
+  border-top-left-radius: 7px;
+  padding-left: 5px;
+  margin-bottom: 5px;
 }
 
 #send {
+  margin: 0 5px;
   display: flex;
   flex-direction: row;
-  justify-content: space-around;
+  justify-content: center;
   align-items: center;
+  border: 2px solid rgb(171, 175, 180);
+  border-top: none;
+  border-bottom-left-radius: 7px;
+  border-bottom-right-radius: 7px;
+  padding-bottom: 5px;
+}
+#send * {
+  margin: 0 4px;
 }
 
 #login-form {
@@ -141,7 +174,18 @@ footer {
 }
 
 .dropDown {
+  position: absolute;
+  transform: translate(0, 80%);
   border: 1px solid black;
+  border-radius: 5px;
+  background-color: rgb(192, 192, 192);
+}
+.dropDown * {
+  border: none;
+  background: none;
+}
+.dropDown button:hover {
+  background-color: rgba(0, 0, 0, 0.2);
 }
 
 .icoButton {
@@ -185,4 +229,11 @@ footer {
 .user-div button {
   border: none;
   background: none;
+}
+
+.message {
+  padding: 0 5px;
+  width: 80%;
+  font-size: 13px;
+  margin: 0 5px;
 }
