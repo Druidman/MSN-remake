@@ -117,7 +117,7 @@ function GroupCategory({name, groups, setWindowState, setCurrentGroup}:{name:str
   )
 }
 
-function Message({message, sender_id}:{message:Message, sender_id:string}) {
+function MessageC({message, sender_id}:{message:Message, sender_id:string}) {
   const {profile} = useUser(sender_id)
   return (
     <div className={`message`}>
@@ -141,12 +141,12 @@ function MessagingWindow({currentlyChattingWithUser} : {currentlyChattingWithUse
     }
   setMessage('')
   }
-  const onChangeInput = (e)=>{
+  const onChangeInput = (e: any)=>{
 
     setMessage(e.target.value)
   }
 
-  const onKeyDown = async (e)=>{
+  const onKeyDown = async (e: any)=>{
 
     if(e.key == 'Enter'){
       e.preventDefault();
@@ -161,7 +161,7 @@ function MessagingWindow({currentlyChattingWithUser} : {currentlyChattingWithUse
       <div id="conv">
         <p>To: {currentlyChattingWithUser?.nickname}</p>
         <ul className="messagesList">
-          {messages?.slice(0).reverse().map((message)=>{return <li key={message.id}><Message  message={message} sender_id={message.from_id}/></li>})}
+          {messages?.slice(0).reverse().map((message)=>{return <li key={message.id}><MessageC  message={message} sender_id={message.from_id}/></li>})}
         </ul>
         
       </div>
@@ -191,8 +191,8 @@ function NewChatWindow({setCurrentlyChattingWithUser, setWindowState}:{setCurren
   </div>
 }
 
-function UserManager({user, group}:{user: ProfileWithStatus, group:Conversation}) {
-  const {addMember, removeMember} = useGroup(group.id)
+function UserManager({user, group}:{user: ProfileWithStatus, group:Conversation | null}) {
+  const {addMember, removeMember} = useGroup(group?.id)
   return (
     <div className="user-man">
       <img src={user.status=="online" ? BlueGuy : RedGuy} width="8px" height="8px"></img> {user.nickname}
@@ -217,11 +217,11 @@ function MessagingWindowGroups({currentGroup, users} : {currentGroup: Conversati
     }
   setMessage('')
   }
-  const onChangeInput = (e)=>{
+  const onChangeInput = (e: any)=>{
     setMessage(e.target.value)
   }
 
-  const onKeyDown = async (e)=>{
+  const onKeyDown = async (e: any)=>{
 
     if(e.key == 'Enter'){
       e.preventDefault();
@@ -241,7 +241,7 @@ function MessagingWindowGroups({currentGroup, users} : {currentGroup: Conversati
       <div id="conv">
         <p>To: {currentGroup?.name}</p>
         <ul className="messagesList">
-          {messages?.slice(0).reverse().map((message)=>{return <li key={message.id}><Message  message={message} sender_id={message.from_id}/></li>})}
+          {messages?.slice(0).reverse().map((message)=>{return <li key={message.id}><MessageC  message={message} sender_id={message.from_id}/></li>})}
         </ul>
       </div>
       <div id="send">
@@ -265,7 +265,7 @@ function App() {
   const {conversations} = useConversations()
   const {changeNickname} = useUser(profile?.user_id)
   const [nickname, setNickname] = useState(profile?.nickname)
-
+  const {profilesWithStatuses} = useUsers()
   //const {conv, setConv} = useConv();
 
   return (
@@ -321,7 +321,7 @@ function App() {
 
               : windowState == "group-message" ?
 
-              <MessagingWindowGroups currentGroup={currentGroup} users={profilesWithStatuses}/>
+              <MessagingWindowGroups currentGroup={currentGroup} users={profilesWithStatuses ?? []}/>
 
               : windowState == "help" ?
 
