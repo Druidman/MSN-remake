@@ -1,5 +1,6 @@
 import { useState } from "react";
 import MSNLogo from "./assets/logo.png"
+import PlusSign from "./assets/plus.png"
 import { invoke } from "@tauri-apps/api/core";
 import "./App.css";
 import { getCurrentWindow } from '@tauri-apps/api/window';
@@ -79,16 +80,15 @@ function UserCategory({text, users, setWindowState}:{text:string, users:User[], 
 
 function Message({text, sender, user}:{text:string, sender:string, user:string}) {
   return (
-    <div className={`message ${sender==user?"green":"gray"}`}>
-      <b>{sender}</b> <br />
-      {text}
+    <div className={`message`}>
+      <b>{sender}:</b> {text}
     </div>
   )
 }
 
 function App() {
   const [windowState, setWindowState] = useState("home");
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState("default");
   //const {conv, setConv} = useConv();
 
   return (
@@ -97,7 +97,6 @@ function App() {
         <div><img src={MSNLogo} width="10px" height="10px"></img>MSN Messenger</div>
         <div>
           <button className="top-button" id="titlebar-minimize" onClick={() => appWindow.minimize()}>-</button>
-          <button className="top-button" id="titlebar-maximize" onClick={() => appWindow.toggleMaximize()}>[]</button>
           <button className="top-button" id="titlebar-close" onClick={() => appWindow.close()}>X</button>
         </div>
       </header>
@@ -125,8 +124,9 @@ function App() {
             <div id="message-part">
               <img src={MSNLogo} id="trans-logo"></img>
               <div id="conv">
-                <Message text="Idk bro" sender="me" user="fire"></Message>
-                <Message text="Idk bro" sender="fire" user="fire"></Message>
+                <p>To:</p>
+                <Message text="Idk bro" sender="Solenraxe" user={user}></Message>
+                <Message text="Idk bro" sender="bober" user={user}></Message>
               </div>
               <div id="send">
                 <input type="text" placeholder="Type your message here" id="message-input"></input>
@@ -148,7 +148,7 @@ function App() {
             </div>}
           <div id="actions">
             <p id="wantto">I want to...</p>
-            <IconButton src={MSNLogo} text="Add a Contact" func={()=>{}}></IconButton>
+            <IconButton src={PlusSign} text="Add a Contact" func={()=>{}}></IconButton>
             <IconButton src={MSNLogo} text="Send an Instant Message" func={()=>{}}></IconButton>
             <IconButton src={MSNLogo} text="Send a Photo" func={()=>{}}></IconButton>
           </div>

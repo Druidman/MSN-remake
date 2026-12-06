@@ -64,7 +64,7 @@ img {
 }
 
 main {
-  height: 380px;
+  height: 382px;
   background-color: rgb(4, 73, 177);
   padding: 4px;
 }
@@ -88,7 +88,7 @@ footer {
 }
 
 #message-part {
-  height: 230px;
+  height: 232px;
 }
 
 #trans-logo {
@@ -97,7 +97,7 @@ footer {
   width: 150px;
   height: 150px;
   left: 110px;
-  top: 120px;
+  top: 160px;
   z-index: 0;
 }
 
@@ -122,17 +122,40 @@ footer {
 }
 
 #conv {
+  margin: 0 5px;
+  border-top-left-radius: 7px;
+  border-top-right-radius: 7px;
+  border: 2px solid rgb(171, 175, 180);
+  border-bottom: none;
   display: flex;
   flex-direction: column;
-  height: 190px;
-  padding: 5px;
+  height: 192px;
+}
+#conv p {
+  margin: 0;
+  font-size: 13px;
+  background-color: rgb(238, 240, 253);
+  border-bottom: 2px solid rgb(171, 175, 180);
+  border-top-right-radius: 7px;
+  border-top-left-radius: 7px;
+  padding-left: 5px;
+  margin-bottom: 5px;
 }
 
 #send {
+  margin: 0 5px;
   display: flex;
   flex-direction: row;
-  justify-content: space-around;
+  justify-content: center;
   align-items: center;
+  border: 2px solid rgb(171, 175, 180);
+  border-top: none;
+  border-bottom-left-radius: 7px;
+  border-bottom-right-radius: 7px;
+  padding-bottom: 5px;
+}
+#send * {
+  margin: 0 4px;
 }
 
 #login-form {
@@ -151,7 +174,18 @@ footer {
 }
 
 .dropDown {
+  position: absolute;
+  transform: translate(0, 80%);
   border: 1px solid black;
+  border-radius: 5px;
+  background-color: rgb(192, 192, 192);
+}
+.dropDown * {
+  border: none;
+  background: none;
+}
+.dropDown button:hover {
+  background-color: rgba(0, 0, 0, 0.2);
 }
 
 .icoButton {
@@ -199,18 +233,7 @@ footer {
 
 .message {
   padding: 0 5px;
-  background-color: green;
-  border-radius: 5px;
-  width: 80px;
-  box-shadow: 1.5px 1.5px 2px black;
-  border: 1.5px solid rgb(0, 59, 176);
+  width: 80%;
   font-size: 13px;
-}
-.green {
-  background-color: rgb(48, 188, 48);
-  align-self: flex-end;
-}
-.gray {
-  background-color: rgb(222, 222, 221);
-  align-self: flex-start;
+  margin: 0 5px;
 }
