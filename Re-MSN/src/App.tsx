@@ -163,7 +163,6 @@ function MessagingWindow({currentlyChattingWithUser} : {currentlyChattingWithUse
   )
 }
 
-
 function NewChatWindow({setCurrentlyChattingWithUser, setWindowState}:{setCurrentlyChattingWithUser: React.Dispatch<React.SetStateAction<ProfileWithStatus | null>>, setWindowState: React.Dispatch<React.SetStateAction<string>>}){
   const [nickname, setNickname] = useState('')
   const {profilesWithStatuses} = useUsers()
@@ -179,12 +178,20 @@ function NewChatWindow({setCurrentlyChattingWithUser, setWindowState}:{setCurren
         return <UserButton user={user} setWindowState={setWindowState} setCurrentlyChattingWithUser={setCurrentlyChattingWithUser}></UserButton>
       })}
     </div>
-
-
   </div>
 }
 
-function MessagingWindowGroups({currentGroup} : {currentGroup: Conversation | null}){
+function UserManager({user, group}:{user: ProfileWithStatus, group:Conversation}) {
+  const {addMember, removeMember} = useGroup(group.id)
+  return (
+    <div className="user-man">
+      <img src={user.status=="online" ? BlueGuy : RedGuy} width="8px" height="8px"></img> {user.nickname}
+      <button onClick={()=>{addMember(user.user_id)}}>+</button>
+      <button onClick={()=>{removeMember(user.user_id)}}>x</button>
+    </div>
+  )
+}
+function MessagingWindowGroups({currentGroup, users} : {currentGroup: Conversation | null, users: ProfileWithStatus[]}){
   
   const conversationId = currentGroup?.id
   const {sendMessage} = useGroup(currentGroup?.id)
@@ -216,12 +223,16 @@ function MessagingWindowGroups({currentGroup} : {currentGroup: Conversation | nu
   return (
     <div id="message-part">
       <img src={MSNLogo} id="trans-logo"></img>
+      <div id="side-bar">
+        <ul id="side-bar-list">
+          {users.map((user)=>{return <li key={user.user_id}><UserManager user={user} group={currentGroup}></UserManager></li>})}
+        </ul>
+      </div>
       <div id="conv">
         <p>To: {currentGroup?.name}</p>
         <ul className="messagesList">
           {messages?.slice(0).reverse().map((message)=>{return <li key={message.id}><Message  message={message} sender_id={message.from_id}/></li>})}
         </ul>
-        
       </div>
       <div id="send">
         <input type="text" placeholder="Type your message here" id="message-input" onKeyDown={onKeyDown} value={message} onChange={onChangeInput}></input>
@@ -300,7 +311,7 @@ function App() {
 
               : windowState == "group-message" ?
 
-              <MessagingWindowGroups currentGroup={currentGroup}/>
+              <MessagingWindowGroups currentGroup={currentGroup} users={profilesWithStatuses}/>
 
               : windowState == "help" ?
 
