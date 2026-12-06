@@ -1,9 +1,10 @@
 import { useState } from "react";
 import MSNLogo from "./assets/logo.png"
 import PlusSign from "./assets/plus.png"
-import { invoke } from "@tauri-apps/api/core";
+
 import "./App.css";
 import { getCurrentWindow } from '@tauri-apps/api/window';
+import { useAuth, useUser } from "./lib/db";
 const appWindow = getCurrentWindow();
 await appWindow.setAlwaysOnTop(true);
 
@@ -78,7 +79,7 @@ function UserCategory({text, users, setWindowState}:{text:string, users:User[], 
   )
 }
 
-function Message({text, sender, user}:{text:string, sender:string, user:string}) {
+function Message({text, sender}:{text:string, sender:string, user:string}) {
   return (
     <div className={`message`}>
       <b>{sender}:</b> {text}
@@ -88,7 +89,11 @@ function Message({text, sender, user}:{text:string, sender:string, user:string})
 
 function App() {
   const [windowState, setWindowState] = useState("home");
-  const [user, setUser] = useState("default");
+  // const [user] = useState("default");
+  const {signUp, signIn, signOut, isAuthenticated, errorSigningIn, errorSigningOut, errorSigningUp, profile} = useAuth()
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  
   //const {conv, setConv} = useConv();
 
   return (
@@ -105,7 +110,12 @@ function App() {
         <DropDown text="Actions" options={[{"text":"Open", "function":()=>{}}]} underlined={true}></DropDown>
         <DropDown text="Tools" options={[{"text":"Open", "function":()=>{}}]} underlined={true}></DropDown>
         <DropDown text="Help" options={[{"text":"Open", "function":()=>{}}]} underlined={true}></DropDown>
-        <DropDown text="Account" options={[{"text":"Log in", "function":()=>{setWindowState("login")}}]} underlined={true}></DropDown>
+        <DropDown text="Account" options={
+          isAuthenticated ?
+          [{"text":`Hello ${profile?.nickname}`, "function":()=>{}}, {"text":`Log out...`, "function":()=>{signOut()}}]
+          :
+          [{"text":"Log in", "function":()=>{setWindowState("login")}}]
+        } underlined={true}></DropDown>
       </div>
       <main>
         <Window id="main-window">
@@ -125,22 +135,22 @@ function App() {
               <img src={MSNLogo} id="trans-logo"></img>
               <div id="conv">
                 <p>To:</p>
-                <Message text="Idk bro" sender="Solenraxe" user={user}></Message>
-                <Message text="Idk bro" sender="bober" user={user}></Message>
+                {/* <Message text="Idk bro" sender="Solenraxe" user={user}></Message>
+                <Message text="Idk bro" sender="bober" user={user}></Message> */}
               </div>
               <div id="send">
                 <input type="text" placeholder="Type your message here" id="message-input"></input>
                 <button>-&gt;</button>
               </div>
-            </div>:windowState == "login" ?
+            </div> : windowState == "login" ?
             <div id="message-part">
               <div id="login-form">
                 <img src={MSNLogo} id="trans-logo"></img>
-                <input type="text" placeholder="Email"></input>
-                <input type="text" placeholder="Password"></input>
-                <p></p>
-                <button onClick={()=>{}}>Log in</button>
-                <button>Sign up</button>
+                <input type="text" placeholder="Email" onChange={e => setEmail(e.target.value)}></input>
+                <input type="text" placeholder="Password" onChange={e => setPassword(e.target.value)}></input>
+                <p>{errorSigningIn?.message || errorSigningOut?.message || errorSigningUp?.message}</p>
+                <button onClick={ async ()=>{ await signIn({email,password})}} disabled={!email || !password}>Log in</button>
+                <button disabled={!email || !password} onClick={async ()=>{ await signUp({email,password})}}>Sign up</button>
               </div>
             </div>:
             <div>
