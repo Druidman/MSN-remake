@@ -4,7 +4,7 @@ import PlusSign from "./assets/plus.png"
 
 import "./App.css";
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { Profile, ProfileWithStatus, useAuth, useUser, useUsers } from "./lib/db";
+import { ProfileWithStatus, useAuth, useConversation, useDms, useUsers } from "./lib/db";
 const appWindow = getCurrentWindow();
 await appWindow.setAlwaysOnTop(true);
 
@@ -52,15 +52,15 @@ function IconButton({src, text, func}:{src:string, text:string, func:()=>void}) 
   )
 }
 
-function UserButton({user, setWindowState}:{user: ProfileWithStatus, setWindowState:React.Dispatch<React.SetStateAction<string>>}) {
+function UserButton({user, setWindowState, setCurrentlyChattingWithUser}:{user: ProfileWithStatus, setWindowState:React.Dispatch<React.SetStateAction<string>>, setCurrentlyChattingWithUser:React.Dispatch<React.SetStateAction<ProfileWithStatus | null>>}) {
   return (
     <div className="user-div">
       <img src={MSNLogo} width="12px" height="12px"></img>
-      <button onClick={()=>{setWindowState("message")}}>{user.nickname} ({user.status})</button>
+      <button onClick={()=>{setCurrentlyChattingWithUser(user); setWindowState("message")}}>{user.nickname} ({user.status})</button>
     </div>
   )
 }
-function UserCategory({text, users, setWindowState}:{text:string, users: ProfileWithStatus[], setWindowState:React.Dispatch<React.SetStateAction<string>>}) {
+function UserCategory({text, users, setWindowState, setCurrentlyChattingWithUser}:{text:string, users: ProfileWithStatus[], setWindowState:React.Dispatch<React.SetStateAction<string>>, setCurrentlyChattingWithUser:React.Dispatch<React.SetStateAction<ProfileWithStatus | null>>}) {
   const [showing, setShowing] = useState(true);
   return (
     <div>
@@ -68,14 +68,14 @@ function UserCategory({text, users, setWindowState}:{text:string, users: Profile
       {showing ? 
         <div className="category-list-div">
           <ul className="category-list">
-            {users?.map((user)=>{return <li key={user.nickname}><UserButton user={user} setWindowState={setWindowState}></UserButton></li>})}
+            {users?.map((user)=>{return <li key={user.nickname}><UserButton user={user} setWindowState={setWindowState} setCurrentlyChattingWithUser={setCurrentlyChattingWithUser}></UserButton></li>})}
           </ul>
         </div>:<></>}
     </div>
   )
 }
 
-function Message({text, sender}:{text:string, sender:string, user:string}) {
+function Message({text, sender}:{text:string, sender:string}) {
   return (
     <div className={`message`}>
       <b>{sender}:</b> {text}
@@ -83,13 +83,38 @@ function Message({text, sender}:{text:string, sender:string, user:string}) {
   )
 }
 
+function MessagingWindow({currentlyChattingWithUser} : {currentlyChattingWithUser: ProfileWithStatus}){
+  
+  const {sendDm, conversationId} = useDms(currentlyChattingWithUser)
+  const {messages} = useConversation(conversationId)
+  const {profile} = useAuth()
+  const [message, setMessage] = useState('')
+  return (
+    <div id="message-part">
+      <img src={MSNLogo} id="trans-logo"></img>
+      <div id="conv">
+        <p>To: {currentlyChattingWithUser?.nickname}</p>
+        <li className="messagesList">
+          {messages?.map((message)=>{return <ul key={message.id}><Message  text={message.content} sender={message.from_id == currentlyChattingWithUser.user_id ? currentlyChattingWithUser.nickname : profile?.nickname ?? 'unknown'}/></ul>})}
+        </li>
+        
+      </div>
+      <div id="send">
+        <input type="text" placeholder="Type your message here" id="message-input" onChange={e => setMessage(e.target.value)}></input>
+        <button onClick={async ()=> await sendDm(currentlyChattingWithUser.user_id, message)}>-&gt;</button>
+      </div>
+    </div> 
+  )
+}
+
 function App() {
   const [windowState, setWindowState] = useState("home");
-  // const [user] = useState("default");
+  const [currentlyChattingWithUser, setCurrentlyChattingWithUser] = useState<ProfileWithStatus | null>(null);
+  
   const {signUp, signIn, signOut, isAuthenticated, errorSigningIn, errorSigningOut, errorSigningUp, profile} = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const {users, profilesWithStatuses} = useUsers()
+  const {profilesWithStatuses} = useUsers()
   //const {conv, setConv} = useConv();
 
   return (
@@ -126,25 +151,14 @@ function App() {
             windowState == "home" ?
               <div id="message-part">
                 <img src={MSNLogo} id="trans-logo"></img>
-                <UserCategory text="Regular" users={profilesWithStatuses ?? []} setWindowState={setWindowState}></UserCategory>
+                <UserCategory text="Regular" users={profilesWithStatuses ?? []} setCurrentlyChattingWithUser={setCurrentlyChattingWithUser} setWindowState={setWindowState}></UserCategory>
                 {/* <UserCategory text="Online" users={[{"name":"solen", "status":"online"}]} setWindowState={setWindowState}></UserCategory>
                 <UserCategory text="Offline" users={[{"name":"bober", "status":"offline"}]} setWindowState={setWindowState}></UserCategory> */}
               </div>
 
               : windowState == "message" ?
 
-              <div id="message-part">
-                <img src={MSNLogo} id="trans-logo"></img>
-                <div id="conv">
-                  <p>To:</p>
-                  {/* <Message text="Idk bro" sender="Solenraxe" user={user}></Message>
-                  <Message text="Idk bro" sender="bober" user={user}></Message> */}
-                </div>
-                <div id="send">
-                  <input type="text" placeholder="Type your message here" id="message-input"></input>
-                  <button>-&gt;</button>
-                </div>
-              </div> 
+              <MessagingWindow currentlyChattingWithUser={currentlyChattingWithUser!}/>
 
               :
               <div id='message-part'>Not found</div>
