@@ -303,7 +303,7 @@ export function useConversation(conversation_id?: string) {
       // through this time so since after fetch completed and data was going to us realtime could have received smth so we do dedup instead of 
       // simple wipe of realtime
       
-      const messagesSet = new Set(data)
+      // const messagesSet = new Set(data)
 
       // realtimeMessages.forEach((message)=>{
       //   if (!messagesSet.has(message)){
@@ -500,7 +500,7 @@ export function useGroup(group_id?: string) {
       if (mErr) throw mErr
     }
     await queryClient.refetchQueries({queryKey: ['groups']})
-    
+
     return conversationId as string
   }
   const addMember = async (userId: string) => {
