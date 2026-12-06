@@ -7,7 +7,7 @@ import RedGuy from "./assets/redguy.png"
 import { invoke } from "@tauri-apps/api/core";
 import "./App.css";
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { Group, Profile, ProfileWithStatus, useAuth, useConversation, useDms, useUser, useUsers } from "./lib/db";
+import { Conversation, Group, Profile, ProfileWithStatus, useAuth, useConversation, useDms, useGroup, useGroups, useUser, useUsers } from "./lib/db";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 const appWindow = getCurrentWindow();
 await appWindow.setAlwaysOnTop(true);
@@ -85,15 +85,15 @@ function UserCategory({text, users, setWindowState, setCurrentlyChattingWithUser
   )
 }
 
-function GroupButton({group, setWindowState, setCurrentGroup}:{group:Group, setWindowState:React.Dispatch<React.SetStateAction<string>>, setCurrentGroup:React.Dispatch<React.SetStateAction<Group | null>>}) {
+function GroupButton({group, setWindowState, setCurrentGroup}:{group:Conversation, setWindowState:React.Dispatch<React.SetStateAction<string>>, setCurrentGroup:React.Dispatch<React.SetStateAction<Conversation | null>>}) {
   return (
     <div className="user-div">
       <img src={MSNLogo} width="12px" height="12px"></img>
-      <button onClick={()=>{setCurrentGroup(group); setWindowState("message")}}></button>
+      <button onClick={()=>{setCurrentGroup(group); setWindowState("group-message")}}>{group.name}</button>
     </div>
   )
 }
-function GroupCategory({name, groups, setWindowState, setCurrentGroup}:{name:string, groups: Group[], setWindowState:React.Dispatch<React.SetStateAction<string>>, setCurrentGroup:React.Dispatch<React.SetStateAction<Group | null>>}) {
+function GroupCategory({name, groups, setWindowState, setCurrentGroup}:{name:string, groups: Conversation[], setWindowState:React.Dispatch<React.SetStateAction<string>>, setCurrentGroup:React.Dispatch<React.SetStateAction<Conversation | null>>}) {
   const [showing, setShowing] = useState(true);
   return (
     <div>
@@ -101,7 +101,7 @@ function GroupCategory({name, groups, setWindowState, setCurrentGroup}:{name:str
       {showing ? 
         <div className="category-list-div">
           <ul className="category-list">
-            {groups?.map((group)=>{return <li key={group.group_id}><GroupButton group={group} setWindowState={setWindowState} setCurrentGroup={setCurrentGroup}></GroupButton></li>})}
+            {groups?.map((group)=>{return <li key={group.id}><GroupButton group={group} setWindowState={setWindowState} setCurrentGroup={setCurrentGroup}></GroupButton></li>})}
           </ul>
         </div>:<></>}
     </div>
@@ -163,15 +163,63 @@ function MessagingWindow({currentlyChattingWithUser} : {currentlyChattingWithUse
   )
 }
 
+function MessagingWindowGroups({currentGroup} : {currentGroup: Conversation | null}){
+  
+  const {conversationId} = currentGroup?.id
+  const {sendMessage} = useGroup(currentGroup?.id)
+  console.log(conversationId)
+  const {messages} = useConversation(conversationId)
+  const {profile} = useAuth()
+  const [message, setMessage] = useState('')
+
+  const submit = async ()=>{
+    if (message == '') return
+    if (currentGroup){
+      await sendMessage(message)
+    }
+  setMessage('')
+  }
+  const onChangeInput = (e)=>{
+    setMessage(e.target.value)
+  }
+
+  const onKeyDown = async (e)=>{
+
+    if(e.key == 'Enter'){
+      e.preventDefault();
+      submit()
+    }
+    
+  }
+
+  return (
+    <div id="message-part">
+      <img src={MSNLogo} id="trans-logo"></img>
+      <div id="conv">
+        <p>To: {currentGroup?.name}</p>
+        <ul className="messagesList">
+          {messages?.slice(0).reverse().map((message)=>{return <li key={message.id}><Message  text={message.content} sender={message.from_id == currentGroup?.group_id ? currentGroup.name : profile?.nickname ?? 'unknown'}/></li>})}
+        </ul>
+        
+      </div>
+      <div id="send">
+        <input type="text" placeholder="Type your message here" id="message-input" onKeyDown={onKeyDown} value={message} onChange={onChangeInput}></input>
+        <button onClick={submit}>-&gt;</button>
+      </div>
+    </div> 
+  )
+}
+
 function App() {
   const queryClient = useQueryClient()
   const [windowState, setWindowState] = useState("home");
   const [currentlyChattingWithUser, setCurrentlyChattingWithUser] = useState<ProfileWithStatus | null>(null);
-  const [currentGroup, setCurrentGroup] = useState<Group | null>(null)
+  const [currentGroup, setCurrentGroup] = useState<Conversation | null>(null)
   const {signUp, signIn, signOut, isAuthenticated, errorSigningIn, errorSigningOut, errorSigningUp, profile} = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const {profilesWithStatuses} = useUsers()
+  const {groups} = useGroups()
   const {changeNickname} = useUser(profile?.user_id)
   const [nickname, setNickname] = useState(profile?.nickname)
 
@@ -222,12 +270,16 @@ function App() {
                 <img src={MSNLogo} id="trans-logo"></img>
                 <UserCategory text="Online" users={profilesWithStatuses?.filter((profile2)=>profile2.user_id!=profile?.user_id) ?? []} setCurrentlyChattingWithUser={setCurrentlyChattingWithUser} setWindowState={setWindowState}></UserCategory>
                 <UserCategory text="Offline" users={profilesWithStatuses?.filter((profile2)=>profile2.user_id!=profile?.user_id) ?? []} setCurrentlyChattingWithUser={setCurrentlyChattingWithUser} setWindowState={setWindowState}></UserCategory>
-                <GroupCategory name="Groups" groups={getterforgroupsidkhowthatworks} setCurrentGroup={setCurrentGroup} setWindowState={setWindowState}></GroupCategory>
+                <GroupCategory name="Groups" groups={groups} setCurrentGroup={setCurrentGroup} setWindowState={setWindowState}></GroupCategory>
               </div>
 
               : windowState == "message" ?
 
               <MessagingWindow currentlyChattingWithUser={currentlyChattingWithUser}/>
+
+              : windowState == "group-message" ?
+
+              <MessagingWindowGroups currentGroup={currentGroup}/>
 
               : windowState == "help" ?
 
