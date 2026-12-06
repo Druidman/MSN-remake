@@ -98,7 +98,7 @@ function MessagingWindow({currentlyChattingWithUser} : {currentlyChattingWithUse
       <div id="conv">
         <p>To: {currentlyChattingWithUser?.nickname}</p>
         <li className="messagesList">
-          {messages?.map((message)=>{return <ul key={message.id}><Message  text={message.content} sender={message.from_id == currentlyChattingWithUser?.user_id ? currentlyChattingWithUser.nickname : profile?.nickname ?? 'unknown'}/></ul>})}
+          {messages?.slice(0).reverse().map((message)=>{return <ul key={message.id}><Message  text={message.content} sender={message.from_id == currentlyChattingWithUser?.user_id ? currentlyChattingWithUser.nickname : profile?.nickname ?? 'unknown'}/></ul>})}
         </li>
         
       </div>
