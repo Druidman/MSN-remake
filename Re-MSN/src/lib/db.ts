@@ -12,6 +12,11 @@ export type Profile = {
 }
 export type ProfileWithStatus = Profile & {status: string}
 
+export type Group = {
+  group_id: string
+  name: string
+}
+
 export type Conversation = {
   id: string
   owner_id: string | null

@@ -7,7 +7,7 @@ import RedGuy from "./assets/redguy.png"
 import { invoke } from "@tauri-apps/api/core";
 import "./App.css";
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { Profile, ProfileWithStatus, useAuth, useConversation, useDms, useUser, useUsers } from "./lib/db";
+import { Group, Profile, ProfileWithStatus, useAuth, useConversation, useDms, useUser, useUsers } from "./lib/db";
 const appWindow = getCurrentWindow();
 await appWindow.setAlwaysOnTop(true);
 
@@ -84,6 +84,29 @@ function UserCategory({text, users, setWindowState, setCurrentlyChattingWithUser
   )
 }
 
+function GroupButton({group, setWindowState, setCurrentGroup}:{group:Group, setWindowState:React.Dispatch<React.SetStateAction<string>>, setCurrentGroup:React.Dispatch<React.SetStateAction<Group | null>>}) {
+  return (
+    <div className="user-div">
+      <img src={MSNLogo} width="12px" height="12px"></img>
+      <button onClick={()=>{setCurrentGroup(group); setWindowState("message")}}></button>
+    </div>
+  )
+}
+function GroupCategory({name, groups, setWindowState, setCurrentGroup}:{name:string, groups: Group[], setWindowState:React.Dispatch<React.SetStateAction<string>>, setCurrentGroup:React.Dispatch<React.SetStateAction<Group | null>>}) {
+  const [showing, setShowing] = useState(true);
+  return (
+    <div>
+      <button className="category-button" onClick={()=>{setShowing(!showing)}}>{name}</button>
+      {showing ? 
+        <div className="category-list-div">
+          <ul className="category-list">
+            {groups?.map((group)=>{return <li key={group.group_id}><GroupButton group={group} setWindowState={setWindowState} setCurrentGroup={setCurrentGroup}></GroupButton></li>})}
+          </ul>
+        </div>:<></>}
+    </div>
+  )
+}
+
 function Message({text, sender}:{text:string, sender:string}) {
   return (
     <div className={`message`}>
@@ -142,6 +165,7 @@ function MessagingWindow({currentlyChattingWithUser} : {currentlyChattingWithUse
 function App() {
   const [windowState, setWindowState] = useState("home");
   const [currentlyChattingWithUser, setCurrentlyChattingWithUser] = useState<ProfileWithStatus | null>(null);
+  const [currentGroup, setCurrentGroup] = useState<Group | null>(null)
   const {signUp, signIn, signOut, isAuthenticated, errorSigningIn, errorSigningOut, errorSigningUp, profile} = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -194,6 +218,7 @@ function App() {
                 <img src={MSNLogo} id="trans-logo"></img>
                 <UserCategory text="Online" users={profilesWithStatuses?.filter((profile2)=>profile2.user_id!=profile?.user_id) ?? []} setCurrentlyChattingWithUser={setCurrentlyChattingWithUser} setWindowState={setWindowState}></UserCategory>
                 <UserCategory text="Offline" users={profilesWithStatuses?.filter((profile2)=>profile2.user_id!=profile?.user_id) ?? []} setCurrentlyChattingWithUser={setCurrentlyChattingWithUser} setWindowState={setWindowState}></UserCategory>
+                <GroupCategory name="Groups" groups={getterforgroupsidkhowthatworks} setCurrentGroup={setCurrentGroup} setWindowState={setWindowState}></GroupCategory>
               </div>
 
               : windowState == "message" ?
@@ -234,7 +259,7 @@ function App() {
                 
               </div>
 
-              : 
+              :
               <div id='message-part'>Not found</div>
             
             : 
@@ -254,7 +279,7 @@ function App() {
             <p id="wantto">I want to...</p>
             <IconButton src={PlusSign} text="Add a Contact" func={()=>{setWindowState("newchat")}}></IconButton>
             <IconButton src={MSNLogo} text="Send an Instant Message" func={()=>{setWindowState("home")}}></IconButton>
-            <IconButton src={MSNLogo} text="Group chat" func={()=>{setWindowState("Groups")}}></IconButton>
+            <IconButton src={MSNLogo} text="Group chat" func={()=>{setWindowState("groups")}}></IconButton>
           </div>
         </Window>
       </main>
