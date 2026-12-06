@@ -320,10 +320,13 @@ footer {
   display: flex;
   flex-direction: column-reverse;
   overflow: scroll;
+  list-style-type: none;
+  margin: 0;
+  padding: 0;
 }
 
 .messagesList * {
-  padding: 0 5px;
-  margin: 0 5px;
+  padding: 0 2px;
+  margin: 0 2px;
 }
 

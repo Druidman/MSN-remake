@@ -139,7 +139,7 @@ function App() {
       </header>
       <div id="top-dropdowns">
         <DropDown text="File" options={[{"text":"Open", "function":()=>{}}]} underlined={true}></DropDown>
-        <DropDown text="Actions" options={[{"text":"Open", "function":()=>{}}]} underlined={true}></DropDown>
+        <DropDown text="Actions" options={[{"text":"Menu", "function":()=>{setWindowState("home")}}]} underlined={true}></DropDown>
         <DropDown text="Tools" options={[{"text":"Open", "function":()=>{}}]} underlined={true}></DropDown>
         <DropDown text="Help" options={[{"text":"Minimize", "function":()=>{setWindowState("help")}}]} underlined={true}></DropDown>
         <DropDown text="Account" options={
