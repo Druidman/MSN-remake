@@ -38,7 +38,7 @@ function DropDown({text, options, underlined} : {text: string, options: Option[]
         {underlined ? <div className="underlined">{text.slice(0, 1)}</div>:<div>{text.slice(0, 1)}</div>}{text.slice(1, text.length)}
       </button>
       {
-        toggled ? <div className="dropDown">{options.map((option)=>{return <Option option={option}></Option>})}</div> : <></>
+        toggled ? <div className="dropDown">{options.map((option)=>{return <Option key={option.text + String(option.function)} option={option}></Option>})}</div> : <></>
       }
     </div>
   )
