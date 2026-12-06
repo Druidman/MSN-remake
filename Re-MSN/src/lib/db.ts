@@ -110,7 +110,8 @@ export function useUser(user_id?: string) {
   const {
     data: user,
     error,
-    isFetching
+    isFetching,
+    refetch
 
   } = useQuery({
     queryKey: ['users', user_id!],
@@ -127,11 +128,25 @@ export function useUser(user_id?: string) {
     },
     enabled: !!user_id
   })
+  const {
+    mutateAsync: changeNickname,
+  } = useMutation({
+    mutationFn: async ({newNickname}:{newNickname: string})=>{
+      const {error} = await supabase.from('profiles').update({'nickname': newNickname}).eq('user_id', user_id)
+      if (error) throw error
+
+    }, 
+    onSuccess: async ()=>{
+      await refetch()
+    }
+
+  })
 
   return {
     profile: user,
     isFetching,
-    error
+    error,
+    changeNickname
   }
 }
 

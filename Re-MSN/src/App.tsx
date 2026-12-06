@@ -120,7 +120,9 @@ function App() {
   const {signUp, signIn, signOut, isAuthenticated, errorSigningIn, errorSigningOut, errorSigningUp, profile} = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const {users, profilesWithStatuses} = useUsers()
+  const {profilesWithStatuses} = useUsers()
+  const {changeNickname} = useUser(profile?.user_id)
+  const [nickname, setNickname] = useState('')
 
   //const {conv, setConv} = useConv();
 
@@ -141,7 +143,7 @@ function App() {
         <DropDown text="Help" options={[{"text":"Minimize", "function":()=>{setWindowState("help")}}]} underlined={true}></DropDown>
         <DropDown text="Account" options={
           isAuthenticated ?
-          [{"text":`${profile?.nickname}`, "function":()=>{}}, {"text":`Log out`, "function":()=>{signOut()}}]
+          [{"text":`${profile?.nickname}`, "function":()=>{}}, {"text":`Change your nickname...`, "function":()=>{setWindowState("profile-customization")}}, {"text":`Log out`, "function":()=>{signOut()}}]
           :
           [{"text":"Log in", "function":()=>{setWindowState("login")}}]
         } underlined={true}></DropDown>
@@ -196,7 +198,18 @@ function App() {
                 <input type="text" placeholder="Enter contact email..."></input>
               </div>
 
-              :
+              : windowState == "profile-customization" ?
+
+              <div id="message-part">
+                <img src={MSNLogo} id="trans-logo"></img>
+                <div>
+                  <input type="text" placeholder="Enter new nickname..." onChange={e=>setNickname(e.target.value)}></input>
+                  <button onClick={async ()=> await changeNickname({newNickname: nickname})}>{"->"}</button>
+                </div>
+                
+              </div>
+
+              : 
               <div id='message-part'>Not found</div>
             
             : 
