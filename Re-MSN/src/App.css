@@ -222,12 +222,13 @@ footer {
   display: flex;
   flex-direction: row;
   z-index: 1000;
-  /* position: relative; */
+}
+.dropDownToggle:hover {
+  color: #4d5353;
 }
 
 .dropdownWrapper {
   position: relative;
-
 }
 
 .dropDown {

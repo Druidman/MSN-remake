@@ -103,7 +103,6 @@ function MessagingWindow({currentlyChattingWithUser} : {currentlyChattingWithUse
   document.addEventListener("keydown", (e)=>{
     if (e.key === "Enter") {
       e.preventDefault();
-      console.log("Hi")
       async ()=> {
         if (currentlyChattingWithUser){
           await sendDm(currentlyChattingWithUser.user_id, message)
