@@ -2,6 +2,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from './supabase'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
 
 
 export type Profile = {
@@ -9,6 +10,7 @@ export type Profile = {
   nickname: string
   description: string | null
 }
+export type ProfileWithStatus = Profile & {status: string}
 
 export type Conversation = {
   id: string
@@ -134,6 +136,7 @@ export function useUser(user_id?: string) {
 }
 
 export function useUsers() {
+  const [onlineIds, setIds] = useState<Set<string>>(new Set())
   const queryClient = useQueryClient()
   const {
     data: users,
@@ -152,14 +155,37 @@ export function useUsers() {
       data.forEach((profile: Profile) => {
         queryClient.setQueryData(['users', profile.user_id], profile)
       })
-
+      
       return data as Profile[]
     }
   })
+  const {user} = useAuth()
+
+  const {subscribeToOnlineUsers} = useRealtime()
+
+  useEffect(()=>{
+    
+    if (!user?.id){
+      return;
+    }
+    
+    return subscribeToOnlineUsers(user.id, (ids: string[])=>{
+   
+      const idsSet = new Set(ids)
+      
+      setIds(idsSet)
+      
+    })
+      
+  },[user?.id])
   return {
     users,
     isFetching,
-    error
+    error,
+    profilesWithStatuses: users?.map((user)=>({
+      ...user,
+      status: onlineIds.has(user.user_id) ? "online" : "offline"
+    }))
   }
 }
 
@@ -300,7 +326,6 @@ export function useRealtime() {
   }
 
   const subscribeToMembers = (
-    supabase: SupabaseClient,
     onChange: (event: 'INSERT' | 'DELETE', member: Pick<Member, 'conversation_id' | 'user_id'>) => void,
     onStatus?: (status: string, err?: Error) => void,
   ) => {
@@ -334,7 +359,6 @@ export function useRealtime() {
   }
 
   const subscribeToOnlineUsers = (
-    supabase: SupabaseClient,
     myUserId: string,
     onChange: (onlineUserIds: string[]) => void,
   ) => {

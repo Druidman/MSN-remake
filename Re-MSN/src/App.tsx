@@ -4,7 +4,7 @@ import PlusSign from "./assets/plus.png"
 
 import "./App.css";
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { useAuth, useUser } from "./lib/db";
+import { Profile, ProfileWithStatus, useAuth, useUser, useUsers } from "./lib/db";
 const appWindow = getCurrentWindow();
 await appWindow.setAlwaysOnTop(true);
 
@@ -52,19 +52,15 @@ function IconButton({src, text, func}:{src:string, text:string, func:()=>void}) 
   )
 }
 
-interface User {
-  name:string,
-  status:string,
-}
-function UserButton({user, setWindowState}:{user:User, setWindowState:React.Dispatch<React.SetStateAction<string>>}) {
+function UserButton({user, setWindowState}:{user: ProfileWithStatus, setWindowState:React.Dispatch<React.SetStateAction<string>>}) {
   return (
     <div className="user-div">
       <img src={MSNLogo} width="12px" height="12px"></img>
-      <button onClick={()=>{setWindowState("message")}}>{user.name} ({user.status})</button>
+      <button onClick={()=>{setWindowState("message")}}>{user.nickname} ({user.status})</button>
     </div>
   )
 }
-function UserCategory({text, users, setWindowState}:{text:string, users:User[], setWindowState:React.Dispatch<React.SetStateAction<string>>}) {
+function UserCategory({text, users, setWindowState}:{text:string, users: ProfileWithStatus[], setWindowState:React.Dispatch<React.SetStateAction<string>>}) {
   const [showing, setShowing] = useState(true);
   return (
     <div>
@@ -72,7 +68,7 @@ function UserCategory({text, users, setWindowState}:{text:string, users:User[], 
       {showing ? 
         <div className="category-list-div">
           <ul className="category-list">
-            {users.map((user)=>{return <li key={user.name}><UserButton user={user} setWindowState={setWindowState}></UserButton></li>})}
+            {users?.map((user)=>{return <li key={user.nickname}><UserButton user={user} setWindowState={setWindowState}></UserButton></li>})}
           </ul>
         </div>:<></>}
     </div>
@@ -93,7 +89,7 @@ function App() {
   const {signUp, signIn, signOut, isAuthenticated, errorSigningIn, errorSigningOut, errorSigningUp, profile} = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  
+  const {users, profilesWithStatuses} = useUsers()
   //const {conv, setConv} = useConv();
 
   return (
@@ -117,6 +113,7 @@ function App() {
           [{"text":"Log in", "function":()=>{setWindowState("login")}}]
         } underlined={true}></DropDown>
       </div>
+      
       <main>
         <Window id="main-window">
           <div id="status-pres">
@@ -125,24 +122,35 @@ function App() {
               My Status
             </div>
           </div>
-          {windowState == "home" ? 
-            <div id="message-part">
-              <img src={MSNLogo} id="trans-logo"></img>
-              <UserCategory text="Online" users={[{"name":"solen", "status":"online"}]} setWindowState={setWindowState}></UserCategory>
-              <UserCategory text="Offline" users={[{"name":"bober", "status":"offline"}]} setWindowState={setWindowState}></UserCategory>
-            </div>:windowState == "message" ?
-            <div id="message-part">
-              <img src={MSNLogo} id="trans-logo"></img>
-              <div id="conv">
-                <p>To:</p>
-                {/* <Message text="Idk bro" sender="Solenraxe" user={user}></Message>
-                <Message text="Idk bro" sender="bober" user={user}></Message> */}
+          {isAuthenticated ? 
+            windowState == "home" ?
+              <div id="message-part">
+                <img src={MSNLogo} id="trans-logo"></img>
+                <UserCategory text="Regular" users={profilesWithStatuses ?? []} setWindowState={setWindowState}></UserCategory>
+                {/* <UserCategory text="Online" users={[{"name":"solen", "status":"online"}]} setWindowState={setWindowState}></UserCategory>
+                <UserCategory text="Offline" users={[{"name":"bober", "status":"offline"}]} setWindowState={setWindowState}></UserCategory> */}
               </div>
-              <div id="send">
-                <input type="text" placeholder="Type your message here" id="message-input"></input>
-                <button>-&gt;</button>
-              </div>
-            </div> : windowState == "login" ?
+
+              : windowState == "message" ?
+
+              <div id="message-part">
+                <img src={MSNLogo} id="trans-logo"></img>
+                <div id="conv">
+                  <p>To:</p>
+                  {/* <Message text="Idk bro" sender="Solenraxe" user={user}></Message>
+                  <Message text="Idk bro" sender="bober" user={user}></Message> */}
+                </div>
+                <div id="send">
+                  <input type="text" placeholder="Type your message here" id="message-input"></input>
+                  <button>-&gt;</button>
+                </div>
+              </div> 
+
+              :
+              <div id='message-part'>Not found</div>
+            
+            : 
+
             <div id="message-part">
               <div id="login-form">
                 <img src={MSNLogo} id="trans-logo"></img>
@@ -152,10 +160,8 @@ function App() {
                 <button onClick={ async ()=>{ await signIn({email,password})}} disabled={!email || !password}>Log in</button>
                 <button disabled={!email || !password} onClick={async ()=>{ await signUp({email,password})}}>Sign up</button>
               </div>
-            </div>:
-            <div>
-              <img src={MSNLogo} id="trans-logo"></img>
-            </div>}
+            </div>
+           }
           <div id="actions">
             <p id="wantto">I want to...</p>
             <IconButton src={PlusSign} text="Add a Contact" func={()=>{}}></IconButton>
