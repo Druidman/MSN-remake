@@ -100,16 +100,26 @@ function MessagingWindow({currentlyChattingWithUser} : {currentlyChattingWithUse
   const {profile} = useAuth()
   const [message, setMessage] = useState('')
 
-  document.addEventListener("keydown", (e)=>{
-    if (e.key === "Enter") {
-      e.preventDefault();
-      async ()=> {
-        if (currentlyChattingWithUser){
-          await sendDm(currentlyChattingWithUser.user_id, message)
-        }
-      }
+  const submit = async ()=>{
+    if (message == '') return
+    if (currentlyChattingWithUser){
+      await sendDm(currentlyChattingWithUser.user_id, message)
     }
-  })
+  setMessage('')
+  }
+  const onChangeInput = (e)=>{
+
+    setMessage(e.target.value)
+  }
+
+  const onKeyDown = async (e)=>{
+
+    if(e.key == 'Enter'){
+      e.preventDefault();
+      submit()
+    }
+    
+  }
 
   return (
     <div id="message-part">
@@ -122,12 +132,8 @@ function MessagingWindow({currentlyChattingWithUser} : {currentlyChattingWithUse
         
       </div>
       <div id="send">
-        <input type="text" placeholder="Type your message here" id="message-input" onChange={e => setMessage(e.target.value)}></input>
-        <button onClick={async ()=> {
-          if (currentlyChattingWithUser){
-            await sendDm(currentlyChattingWithUser.user_id, message)
-          }
-        }}>-&gt;</button>
+        <input type="text" placeholder="Type your message here" id="message-input" onKeyDown={onKeyDown} value={message} onChange={onChangeInput}></input>
+        <button onClick={submit}>-&gt;</button>
       </div>
     </div> 
   )
