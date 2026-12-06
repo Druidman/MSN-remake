@@ -155,7 +155,7 @@ function App() {
             windowState == "home" ?
               <div id="message-part">
                 <img src={MSNLogo} id="trans-logo"></img>
-                <UserCategory text="Regular" users={profilesWithStatuses ?? []} setCurrentlyChattingWithUser={setCurrentlyChattingWithUser} setWindowState={setWindowState}></UserCategory>
+                <UserCategory text="Regular" users={profilesWithStatuses?.filter((profile2)=>profile2.user_id!=profile?.user_id) ?? []} setCurrentlyChattingWithUser={setCurrentlyChattingWithUser} setWindowState={setWindowState}></UserCategory>
                 {/* <UserCategory text="Online" users={[{"name":"solen", "status":"online"}]} setWindowState={setWindowState}></UserCategory>
                 <UserCategory text="Offline" users={[{"name":"bober", "status":"offline"}]} setWindowState={setWindowState}></UserCategory> */}
               </div>
