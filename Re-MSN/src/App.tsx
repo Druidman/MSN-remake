@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { InputEvent, useState } from "react";
 import MSNLogo from "./assets/logo.png"
 import PlusSign from "./assets/plus.png"
 import MSNLogo2 from "./assets/logo2.png"
@@ -8,6 +8,7 @@ import { invoke } from "@tauri-apps/api/core";
 import "./App.css";
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { Profile, ProfileWithStatus, useAuth, useConversation, useDms, useUser, useUsers } from "./lib/db";
+import { useQueries, useQueryClient } from "@tanstack/react-query";
 const appWindow = getCurrentWindow();
 await appWindow.setAlwaysOnTop(true);
 
@@ -127,7 +128,7 @@ function MessagingWindow({currentlyChattingWithUser} : {currentlyChattingWithUse
       <div id="conv">
         <p>To: {currentlyChattingWithUser?.nickname}</p>
         <ul className="messagesList">
-          {messages?.reverse().map((message)=>{return <li key={message.id}><Message  text={message.content} sender={message.from_id == currentlyChattingWithUser?.user_id ? currentlyChattingWithUser.nickname : profile?.nickname ?? 'unknown'}/></li>})}
+          {messages?.slice(0).reverse().map((message)=>{return <li key={message.id}><Message  text={message.content} sender={message.from_id == currentlyChattingWithUser?.user_id ? currentlyChattingWithUser.nickname : profile?.nickname ?? 'unknown'}/></li>})}
         </ul>
         
       </div>
@@ -140,6 +141,7 @@ function MessagingWindow({currentlyChattingWithUser} : {currentlyChattingWithUse
 }
 
 function App() {
+  const queryClient = useQueryClient()
   const [windowState, setWindowState] = useState("home");
   const [currentlyChattingWithUser, setCurrentlyChattingWithUser] = useState<ProfileWithStatus | null>(null);
   const {signUp, signIn, signOut, isAuthenticated, errorSigningIn, errorSigningOut, errorSigningUp, profile} = useAuth()
@@ -147,7 +149,7 @@ function App() {
   const [password, setPassword] = useState('')
   const {profilesWithStatuses} = useUsers()
   const {changeNickname} = useUser(profile?.user_id)
-  const [nickname, setNickname] = useState('')
+  const [nickname, setNickname] = useState(profile?.nickname)
 
   //const {conv, setConv} = useConv();
 
@@ -171,7 +173,9 @@ function App() {
           :
           [{"text":"Log in", "function":()=>{setWindowState("login")}}]
         } underlined={true}></DropDown>
-        <button id="refresh-button"><RotateCcwIcon></RotateCcwIcon></button>
+        <button id="refresh-button" onClick={()=>{
+          queryClient.refetchQueries()
+        }}><RotateCcwIcon></RotateCcwIcon></button>
       </div>
       
       <main>
@@ -228,8 +232,15 @@ function App() {
               <div id="message-part">
                 <img src={MSNLogo} id="trans-logo"></img>
                 <div>
-                  <input type="text" placeholder="Enter new nickname..." onChange={e=>setNickname(e.target.value)}></input>
-                  <button onClick={async ()=> await changeNickname({newNickname: nickname})}>{"->"}</button>
+                  <input value={nickname} onKeyDown={async (e)=>{
+
+                    if (e.key == 'Enter'){
+                        e.preventDefault()
+                      if (nickname) {await changeNickname({newNickname: nickname})}
+                      
+                    }
+                  }}type="text" placeholder="Enter new nickname..." onChange={e=>setNickname(e.target.value)}></input>
+                  <button onClick={async ()=> nickname ? await changeNickname({newNickname: nickname}) : null}>{"->"}</button>
                 </div>
                 
               </div>

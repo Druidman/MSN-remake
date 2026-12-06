@@ -16,6 +16,7 @@ export type Conversation = {
   id: string
   owner_id: string | null
   type: 'DM' | 'GC'
+  name: string | null
 }
 
 export type Message = {
@@ -247,7 +248,7 @@ export function useConversation(conversation_id?: string) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('conversations')
-        .select('id, owner_id, type')
+        .select('id, owner_id, type, name')
         .eq('id', conversation_id)
         .maybeSingle()
       if (error) throw error
@@ -327,7 +328,7 @@ export function useConversations() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('conversations')
-        .select('id, owner_id, type')
+        .select('id, owner_id, type, name')
       if (error) throw error
 
       data.forEach((conversation: Conversation) => {
@@ -516,6 +517,7 @@ export function useGroup(group_id?: string) {
     deleteGroup
   }
 }
+
 
 
 
