@@ -1,14 +1,13 @@
-import { InputEvent, useEffect, useState } from "react";
+import { useState } from "react";
 import MSNLogo from "./assets/logo.png"
 import PlusSign from "./assets/plus.png"
 import MSNLogo2 from "./assets/logo2.png"
 import BlueGuy from "./assets/blueguy.png"
 import RedGuy from "./assets/redguy.png"
-import { invoke } from "@tauri-apps/api/core";
 import "./App.css";
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { Profile, ProfileWithStatus, useAuth, useConversation, useDms, useUser, useUsers } from "./lib/db";
-import { useQueries, useQueryClient } from "@tanstack/react-query";
+import { Conversation, Message, ProfileWithStatus, useAuth, useConversation, useDms, useGroup, useGroups, useUser, useUsers } from "./lib/db";
+import { useQueryClient } from "@tanstack/react-query";
 const appWindow = getCurrentWindow();
 await appWindow.setAlwaysOnTop(true);
 
@@ -85,10 +84,34 @@ function UserCategory({text, users, setWindowState, setCurrentlyChattingWithUser
   )
 }
 
-function Message({text, sender}:{text:string, sender:string}) {
+function GroupButton({group, setWindowState, setCurrentGroup}:{group:Conversation, setWindowState:React.Dispatch<React.SetStateAction<string>>, setCurrentGroup:React.Dispatch<React.SetStateAction<Conversation | null>>}) {
+  return (
+    <div className="user-div">
+      <img src={MSNLogo} width="12px" height="12px"></img>
+      <button onClick={()=>{setCurrentGroup(group); setWindowState("group-message")}}>{group.name}</button>
+    </div>
+  )
+}
+function GroupCategory({name, groups, setWindowState, setCurrentGroup}:{name:string, groups: Conversation[], setWindowState:React.Dispatch<React.SetStateAction<string>>, setCurrentGroup:React.Dispatch<React.SetStateAction<Conversation | null>>}) {
+  const [showing, setShowing] = useState(true);
+  return (
+    <div>
+      <button className="category-button" onClick={()=>{setShowing(!showing)}}>{name}</button>
+      {showing ? 
+        <div className="category-list-div">
+          <ul className="category-list">
+            {groups?.map((group)=>{return <li key={group.id}><GroupButton group={group} setWindowState={setWindowState} setCurrentGroup={setCurrentGroup}></GroupButton></li>})}
+          </ul>
+        </div>:<></>}
+    </div>
+  )
+}
+
+function Message({message, sender_id}:{message:Message, sender_id:string}) {
+  const {profile} = useUser(sender_id)
   return (
     <div className={`message`}>
-      <b>{sender}:</b> {text}
+      <b>{profile?.nickname}:</b> {message.content}
     </div>
   )
 }
@@ -98,7 +121,7 @@ function MessagingWindow({currentlyChattingWithUser} : {currentlyChattingWithUse
   const {sendDm, conversationId} = useDms(currentlyChattingWithUser ?? undefined)
   console.log(conversationId)
   const {messages} = useConversation(conversationId)
-  const {profile} = useAuth()
+  
   const [message, setMessage] = useState('')
 
   const submit = async ()=>{
@@ -128,7 +151,7 @@ function MessagingWindow({currentlyChattingWithUser} : {currentlyChattingWithUse
       <div id="conv">
         <p>To: {currentlyChattingWithUser?.nickname}</p>
         <ul className="messagesList">
-          {messages?.slice(0).reverse().map((message)=>{return <li key={message.id}><Message  text={message.content} sender={message.from_id == currentlyChattingWithUser?.user_id ? currentlyChattingWithUser.nickname : profile?.nickname ?? 'unknown'}/></li>})}
+          {messages?.slice(0).reverse().map((message)=>{return <li key={message.id}><Message  message={message} sender_id={message.from_id}/></li>})}
         </ul>
         
       </div>
@@ -161,14 +184,63 @@ function NewChatWindow({setCurrentlyChattingWithUser, setWindowState}:{setCurren
   </div>
 }
 
+function MessagingWindowGroups({currentGroup} : {currentGroup: Conversation | null}){
+  
+  const conversationId = currentGroup?.id
+  const {sendMessage} = useGroup(currentGroup?.id)
+  console.log(conversationId)
+  const {messages} = useConversation(conversationId)
+  const {profile} = useAuth()
+  const [message, setMessage] = useState('')
+
+  const submit = async ()=>{
+    if (message == '') return
+    if (currentGroup){
+      await sendMessage(message)
+    }
+  setMessage('')
+  }
+  const onChangeInput = (e)=>{
+    setMessage(e.target.value)
+  }
+
+  const onKeyDown = async (e)=>{
+
+    if(e.key == 'Enter'){
+      e.preventDefault();
+      submit()
+    }
+    
+  }
+
+  return (
+    <div id="message-part">
+      <img src={MSNLogo} id="trans-logo"></img>
+      <div id="conv">
+        <p>To: {currentGroup?.name}</p>
+        <ul className="messagesList">
+          {messages?.slice(0).reverse().map((message)=>{return <li key={message.id}><Message  message={message} sender_id={message.from_id}/></li>})}
+        </ul>
+        
+      </div>
+      <div id="send">
+        <input type="text" placeholder="Type your message here" id="message-input" onKeyDown={onKeyDown} value={message} onChange={onChangeInput}></input>
+        <button onClick={submit}>-&gt;</button>
+      </div>
+    </div> 
+  )
+}
+
 function App() {
   const queryClient = useQueryClient()
   const [windowState, setWindowState] = useState("home");
   const [currentlyChattingWithUser, setCurrentlyChattingWithUser] = useState<ProfileWithStatus | null>(null);
+  const [currentGroup, setCurrentGroup] = useState<Conversation | null>(null)
   const {signUp, signIn, signOut, isAuthenticated, errorSigningIn, errorSigningOut, errorSigningUp, profile} = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const {profilesWithStatuses} = useUsers()
+  const {groups} = useGroups()
   const {changeNickname} = useUser(profile?.user_id)
   const [nickname, setNickname] = useState(profile?.nickname)
 
@@ -219,11 +291,16 @@ function App() {
                 <img src={MSNLogo} id="trans-logo"></img>
                 <UserCategory text="Online" users={profilesWithStatuses?.filter((profile2)=>profile2.user_id!=profile?.user_id) ?? []} setCurrentlyChattingWithUser={setCurrentlyChattingWithUser} setWindowState={setWindowState}></UserCategory>
                 <UserCategory text="Offline" users={profilesWithStatuses?.filter((profile2)=>profile2.user_id!=profile?.user_id) ?? []} setCurrentlyChattingWithUser={setCurrentlyChattingWithUser} setWindowState={setWindowState}></UserCategory>
+                <GroupCategory name="Groups" groups={groups ?? []} setCurrentGroup={setCurrentGroup} setWindowState={setWindowState}></GroupCategory>
               </div>
 
               : windowState == "message" ?
 
               <MessagingWindow currentlyChattingWithUser={currentlyChattingWithUser}/>
+
+              : windowState == "group-message" ?
+
+              <MessagingWindowGroups currentGroup={currentGroup}/>
 
               : windowState == "help" ?
 
@@ -264,7 +341,7 @@ function App() {
                 
               </div>
 
-              : 
+              :
               <div id='message-part'>Not found</div>
             
             : 
@@ -284,7 +361,7 @@ function App() {
             <p id="wantto">I want to...</p>
             <IconButton src={PlusSign} text="Add a Contact" func={()=>{setWindowState("newchat")}}></IconButton>
             <IconButton src={MSNLogo} text="Send an Instant Message" func={()=>{setWindowState("home")}}></IconButton>
-            <IconButton src={MSNLogo} text="Group chat" func={()=>{setWindowState("Groups")}}></IconButton>
+            <IconButton src={MSNLogo} text="Group chat" func={()=>{setWindowState("groups")}}></IconButton>
           </div>
         </Window>
       </main>

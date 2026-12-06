@@ -11,7 +11,10 @@ export type Profile = {
   description: string | null
 }
 export type ProfileWithStatus = Profile & {status: string}
-
+export type Group = {
+  group_id: string
+  name: string
+}
 export type Conversation = {
   id: string
   owner_id: string | null
@@ -178,6 +181,7 @@ export function useUsers() {
   const {user} = useAuth()
 
   const {subscribeToOnlineUsers} = useRealtime()
+
 
   useEffect(()=>{
     
@@ -538,10 +542,11 @@ export function useGroups() {
       data.forEach((conversation: Conversation) => {
         queryClient.setQueryData(['conversations', conversation.id], conversation)
       })
-
+      
       return data as Conversation[]
     }
   })
+
   return {
     isFetching,
     error,
