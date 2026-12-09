@@ -168,6 +168,33 @@ footer {
   font-size: 12px;
 }
 
+#group-creation {
+  display: flex;
+  align-items: center;
+  margin-left: 20px;
+}
+#group-input {
+  height: 19px;
+}
+
+#new-chat {
+  margin-left: 10px;
+}
+#profiles-list {
+  overflow: scroll;
+}
+
+#profile-cust {
+  display: flex;
+  flex-direction: column;
+  padding-left: 10px;
+}
+#online-cust {
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+}
+
 #conv {
   margin: 0 5px;
   border-top-left-radius: 7px;
