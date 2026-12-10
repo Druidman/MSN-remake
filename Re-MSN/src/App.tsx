@@ -114,9 +114,9 @@ function GroupCategory({name, groups, setWindowState, setCurrentGroup}:{name:str
           <ul className="category-list">
             {groups?.map((group)=>{return <li key={group.id}><GroupButton group={group} setWindowState={setWindowState} setCurrentGroup={setCurrentGroup}></GroupButton></li>})}
           </ul>
-          <div>
-             <button onClick={async ()=>{console.log('making'); if (!newGroupName.trim()) return; await createGroup([], newGroupName.trim()); setNewGroupName('')}}>+</button>
+          <div id="group-creation">
             <input type="text" placeholder="Name of your group..." id="group-input" value={newGroupName} onChange={(e: any) => setNewGroupName(e.target.value)}></input>
+            <button onClick={async ()=>{console.log('making'); if (!newGroupName.trim()) return; await createGroup([], newGroupName.trim()); setNewGroupName('')}}>+</button>
           </div>
           
         </div>:<></>}
@@ -186,14 +186,16 @@ function NewChatWindow({setCurrentlyChattingWithUser, setWindowState}:{setCurren
   const {user} = useAuth()
 
   return <div id="message-part">
-    <img src={MSNLogo} id="trans-logo"></img>
-    <input type="text" placeholder="Nickname..." value={nickname} onChange={(e)=>{
-      setNickname(e.target.value)
-    }}></input>
-    <div>
-      {profilesWithStatuses?.filter((profile)=>profile.user_id!=user?.id)?.slice(0).sort((x, y) => Number(y.nickname.toLowerCase().endsWith(nickname.toLowerCase())) - Number(x.nickname.toLowerCase().endsWith(nickname.toLowerCase()))).map((user)=>{
-        return <UserButton user={user} setWindowState={setWindowState} setCurrentlyChattingWithUser={setCurrentlyChattingWithUser}></UserButton>
-      })}
+    <div id="new-chat">
+      <img src={MSNLogo} id="trans-logo"></img>
+      <input type="text" placeholder="Nickname..." value={nickname} onChange={(e)=>{
+        setNickname(e.target.value)
+      }}></input>
+      <div id="profiles-list">
+        {profilesWithStatuses?.filter((profile)=>profile.user_id!=user?.id)?.slice(0).sort((x, y) => Number(y.nickname.toLowerCase().endsWith(nickname.toLowerCase())) - Number(x.nickname.toLowerCase().endsWith(nickname.toLowerCase()))).map((user)=>{
+          return <UserButton user={user} setWindowState={setWindowState} setCurrentlyChattingWithUser={setCurrentlyChattingWithUser}></UserButton>
+        })}
+      </div>
     </div>
   </div>
 }
@@ -293,7 +295,7 @@ function App() {
         <DropDown text="Help" options={[{"text":"Minimize", "function":()=>{setWindowState("help")}}]} underlined={true}></DropDown>
         <DropDown text="Account" options={
           isAuthenticated ?
-          [{"text":`${profile?.nickname}`, "function":()=>{}}, {"text":`Change your nickname...`, "function":()=>{setWindowState("profile-customization")}}, {"text":`Log out`, "function":()=>{signOut()}}]
+          [{"text":`${profile?.nickname}`, "function":()=>{}}, {"text":`Edit Profile`, "function":()=>{setWindowState("profile-customization")}}, {"text":`Log out`, "function":()=>{signOut()}}]
           :
           [{"text":"Log in", "function":()=>{setWindowState("login")}}]
         } underlined={true}></DropDown>
@@ -357,18 +359,27 @@ function App() {
 
               <div id="message-part">
                 <img src={MSNLogo} id="trans-logo"></img>
-                <div>
-                  <input value={nickname} onKeyDown={async (e)=>{
+                <div id="profile-cust">
+                  <div>
+                    <input value={nickname} onKeyDown={async (e)=>{
 
-                    if (e.key == 'Enter'){
-                        e.preventDefault()
-                      if (nickname) {await changeNickname({newNickname: nickname})}
-                      
-                    }
-                  }}type="text" placeholder="Enter new nickname..." onChange={e=>setNickname(e.target.value)}></input>
-                  <button onClick={async ()=> nickname ? await changeNickname({newNickname: nickname}) : null}>{"->"}</button>
+                      if (e.key == 'Enter'){
+                          e.preventDefault()
+                        if (nickname) {await changeNickname({newNickname: nickname})}
+                        
+                      }
+                    }}type="text" placeholder="Enter new nickname..." onChange={e=>setNickname(e.target.value)}></input>
+                    <button onClick={async ()=> nickname ? await changeNickname({newNickname: nickname}) : null}>{"->"}</button>
+                  </div>
                 </div>
                 
+              </div>
+
+              : windowState == "groups" ?
+                
+              <div id="message-part">
+                <img src={MSNLogo} id="trans-logo"></img>
+                <GroupCategory name="Groups" groups={groups ?? []} setCurrentGroup={setCurrentGroup} setWindowState={setWindowState}/>
               </div>
 
               :
